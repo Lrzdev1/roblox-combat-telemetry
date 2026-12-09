@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build dashboard SPA
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Run Luau SDK harness
+        run: ./tools/sdk-harness/run.sh
+
+      - name: Run .NET tests and SDK contract checks
+        env:
+          CT_SDK_HARNESS_OUT: ${{ github.workspace }}/tools/sdk-harness/out
+        run: dotnet test CombatTelemetry.slnx --configuration Release
+
+      - name: Check Luau formatting (StyLua)
+        uses: JohnnyMorganz/stylua-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: "2.6.0"
+          args: --check sdk-luau studio-plugin
+
+      - name: Lint Luau (Selene)
+        run: |
+          curl -sSL https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-linux.zip -o selene.zip
+          unzip -q selene.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/selene"
+          "$HOME/.local/bin/selene" generate-roblox-std
+          "$HOME/.local/bin/selene" sdk-luau studio-plugin

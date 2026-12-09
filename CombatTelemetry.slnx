@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="api-dotnet/tests/CombatTelemetry.Tests/CombatTelemetry.Tests.csproj" />
+  </Folder>
+  <Project Path="api-dotnet/CombatTelemetry.App.csproj" />
+</Solution>

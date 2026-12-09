@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+api-dotnet/wwwroot/
+# Node
+node_modules/
+web/dist/
+# App data
+*.db
+*.db-wal
+*.db-shm
+.ct-data/
+# OS
+.DS_Store
+Thumbs.db
+
+# selene generated Roblox std
+roblox.yml
+
+# Rust SDK harness
+tools/sdk-harness/target/
+tools/sdk-harness/out/
+.taste-skill/
+
+# Architecture notes and research stay local
+docs/

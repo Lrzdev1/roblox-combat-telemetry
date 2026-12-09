@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Data-terminal style (taste-skill app sheet, seed 1757765319), pulled toward black.
+ * Cards sit darker than the ground; elevation is a tone step, never a glow. The accent is only
+ * ever a 1px selection line. Colour lives on data: rejected hits, pings over the limit.
+ * Figures use JetBrains Mono so ms, studs and counts stack digit for digit.
+ */
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ground: #0e0e10;
+  --color-surface: #09090b;
+  --color-raised: #18181b;
+  --color-line: #1f1f23;
+  --color-rule: #17171a;
+  --color-control: #34343a;
+  --color-ink: #f4f4f5;
+  --color-soft: #c4c5ca;
+  --color-muted: #8a8c92;
+  --color-accent: #4a8ad6;
+  --color-positive: #44a282;
+  --color-negative: #e5566f;
+  --color-warning: #d9a441;
+  --color-bar: #3b3c42;
+  --color-bar-hover: #55565d;
+  --color-grid: #1d1d21;
+
+  --color-pill-positive-bg: #14231f;
+  --color-pill-positive-ink: #5fc39c;
+  --color-pill-negative-bg: #2a1519;
+  --color-pill-negative-ink: #ef7086;
+  --color-pill-warning-bg: #261f12;
+  --color-pill-warning-ink: #e0b259;
+  --color-pill-neutral-bg: #1a1a1d;
+  --color-pill-neutral-ink: #bdbdc0;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #24446b;
+  }
+}
+
+@layer components {
+  /* Figures: monospace, tabular, never proportional. */
+  .fig {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "zero" 0;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
