@@ -15,52 +15,8 @@ permissions:
   contents: write
 
 jobs:
-  verify:
+  release:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
-
-      - name: Build dashboard SPA
-        working-directory: web
-        run: npm ci && npm run build
-
-      - name: Run Luau SDK harness
-        run: ./tools/sdk-harness/run.sh
-
-      - name: Run .NET tests
-        env:
-          CT_SDK_HARNESS_OUT: ${{ github.workspace }}/tools/sdk-harness/out
-        run: dotnet test CombatTelemetry.slnx --configuration Release
-
-  build:
-    needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            rid: win-x64
-            artifact: CombatTelemetry-win-x64
-          - os: macos-latest
-            rid: osx-arm64
-            artifact: CombatTelemetry-macos-arm64
-          - os: macos-latest
-            rid: osx-x64
-            artifact: CombatTelemetry-macos-x64
-          - os: ubuntu-latest
-            rid: linux-x64
-            artifact: CombatTelemetry-linux-x64
-    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -76,7 +32,6 @@ jobs:
 
       - name: Resolve version
         id: ver
-        shell: bash
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           VERSION="${TAG#v}"
@@ -87,48 +42,40 @@ jobs:
         working-directory: web
         run: npm ci && npm run build
 
-      - name: Publish single-file executable
-        run: >
-          dotnet publish api-dotnet/CombatTelemetry.App.csproj
-          -c Release
-          -r ${{ matrix.rid }}
-          -p:Version=${{ steps.ver.outputs.version }}
-          -o publish/${{ matrix.rid }}
+      - name: Run Luau SDK harness
+        run: ./tools/sdk-harness/run.sh
 
-      - name: Package Windows release
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Run .NET tests
+        env:
+          CT_SDK_HARNESS_OUT: ${{ github.workspace }}/tools/sdk-harness/out
+        run: dotnet test CombatTelemetry.slnx --configuration Release
+
+      - name: Publish single-file executables (Windows, macOS, Linux)
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "publish/${{ matrix.rid }}/CombatTelemetry.exe" "dist/${{ matrix.artifact }}.exe"
-          Compress-Archive -Path "publish/${{ matrix.rid }}/CombatTelemetry.exe" -DestinationPath "dist/${{ matrix.artifact }}.zip" -Force
+          mkdir -p release-files
+          VER="${{ steps.ver.outputs.version }}"
 
-      - name: Package Unix release
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          mkdir -p dist
-          chmod +x "publish/${{ matrix.rid }}/CombatTelemetry"
-          tar -czf "dist/${{ matrix.artifact }}.tar.gz" -C "publish/${{ matrix.rid }}" CombatTelemetry
+          # Windows x64 (GUI WinExe + zip)
+          dotnet publish api-dotnet/CombatTelemetry.App.csproj -c Release -r win-x64 -p:Version="$VER" -o publish/win-x64
+          cp publish/win-x64/CombatTelemetry.exe release-files/CombatTelemetry-win-x64.exe
+          (cd publish/win-x64 && zip -q ../../release-files/CombatTelemetry-win-x64.zip CombatTelemetry.exe)
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          path: dist/*
+          # macOS Apple Silicon (arm64)
+          dotnet publish api-dotnet/CombatTelemetry.App.csproj -c Release -r osx-arm64 -p:Version="$VER" -o publish/osx-arm64
+          chmod +x publish/osx-arm64/CombatTelemetry
+          tar -czf release-files/CombatTelemetry-macos-arm64.tar.gz -C publish/osx-arm64 CombatTelemetry
 
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          # macOS Intel (x64)
+          dotnet publish api-dotnet/CombatTelemetry.App.csproj -c Release -r osx-x64 -p:Version="$VER" -o publish/osx-x64
+          chmod +x publish/osx-x64/CombatTelemetry
+          tar -czf release-files/CombatTelemetry-macos-x64.tar.gz -C publish/osx-x64 CombatTelemetry
 
-      - uses: actions/download-artifact@v4
-        with:
-          path: release-files
-          merge-multiple: true
+          # Linux x64
+          dotnet publish api-dotnet/CombatTelemetry.App.csproj -c Release -r linux-x64 -p:Version="$VER" -o publish/linux-x64
+          chmod +x publish/linux-x64/CombatTelemetry
+          tar -czf release-files/CombatTelemetry-linux-x64.tar.gz -C publish/linux-x64 CombatTelemetry
 
-      - name: Include Luau SDK, Studio plugin and checksums
-        run: |
+          # Standalone Luau SDK, Studio bridge plugin and checksums
           cp sdk-luau/CombatTelemetry.lua release-files/
           cp studio-plugin/CombatTelemetryBridge.plugin.lua release-files/
           (cd release-files && sha256sum * > SHA256SUMS.txt)
@@ -136,6 +83,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           generate_release_notes: true
           files: release-files/*
