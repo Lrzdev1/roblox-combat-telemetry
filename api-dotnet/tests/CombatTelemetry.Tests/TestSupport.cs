@@ -128,6 +128,7 @@ public sealed class Harness : IDisposable
     public KeyVault Vault { get; }
     public Ingestor Ingestor { get; }
     public TelemetryQueries Queries { get; }
+    public SnapshotStore Snapshots { get; }
     public DrainerStatus Status { get; } = new();
     public Drainer Drainer { get; }
 
@@ -141,6 +142,7 @@ public sealed class Harness : IDisposable
         Vault = new KeyVault(Settings, Dir);
         Ingestor = new Ingestor(Db, Clock);
         Queries = new TelemetryQueries(Db, Clock, Settings);
+        Snapshots = new SnapshotStore(Db, Clock);
         var client = new OpenCloudClient(new HttpClient(Cloud) { BaseAddress = new Uri(OpenCloudClient.BaseUrl) }, new OpsLimiter(Clock, 100_000));
         Drainer = new Drainer(client, Ingestor, Settings, Vault, Status, Clock, NullLogger<Drainer>.Instance)
         {

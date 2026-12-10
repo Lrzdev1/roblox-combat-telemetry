@@ -14,7 +14,8 @@ public class McpTests
             h.Queries,
             h.Vault,
             h.Status,
-            h.Ingestor);
+            h.Ingestor,
+            h.Snapshots);
 
     private static JsonElement Call(McpHandler handler, string json)
     {
@@ -47,6 +48,8 @@ public class McpTests
         Assert.Contains("get_weapons", tools);
         Assert.Contains("get_weapon_versions", tools);
         Assert.Contains("get_servers", tools);
+        Assert.Contains("list_snapshots", tools);
+        Assert.Contains("get_snapshot", tools);
     }
 
     [Fact]

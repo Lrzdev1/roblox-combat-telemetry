@@ -1,4 +1,4 @@
-import { Crosshair, Gauge, Power, Settings, Swords, type LucideIcon } from 'lucide-react'
+import { Crosshair, Gauge, GitCompareArrows, Power, Settings, Swords, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@/components/Link'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ const NAV: ReadonlyArray<{ path: string; label: TranslationKey; short: Translati
   { path: '/', label: 'nav.overview', short: 'nav.overviewShort', icon: Gauge },
   { path: '/desync', label: 'nav.desync', short: 'nav.desyncShort', icon: Crosshair },
   { path: '/weapons', label: 'nav.weapons', short: 'nav.weaponsShort', icon: Swords },
+  { path: '/snapshots', label: 'nav.snapshots', short: 'nav.snapshotsShort', icon: GitCompareArrows },
 ]
 const SETUP = { path: '/setup', label: 'nav.setup' as TranslationKey, short: 'nav.setupShort' as TranslationKey, icon: Settings }
 

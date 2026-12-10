@@ -35,6 +35,7 @@ export type Config = {
 	MaxPartBytes: number?,
 	AnomalyPingMs: number?,
 	AnomalyDistanceStuds: number?,
+	GetPosition: ((actor: any) -> (Vector3 | CFrame)?)?,
 	Debug: boolean?,
 	-- Deprecated / ignored legacy fields (no HTTP requests are made from the game)
 	ApiKey: string?,
@@ -56,7 +57,7 @@ export type Stats = {
 
 -- Protocol constants (docs/CONTRACTS.md v1)
 local SCHEMA_VERSION = 1
-local SDK_VERSION = "0.1.0"
+local SDK_VERSION = "0.2.0"
 
 local EVENT_HIT_ATTEMPT = 0
 local EVENT_HIT_CONFIRMED = 1
@@ -142,6 +143,7 @@ local config = {
 	MaxPartBytes = 900000,
 	AnomalyPingMs = ANOMALY_PING_MS,
 	AnomalyDistanceStuds = ANOMALY_DISTANCE_STUDS,
+	GetPosition = nil :: ((actor: any) -> (Vector3 | CFrame)?)?,
 	Debug = false,
 }
 
@@ -531,9 +533,30 @@ local function getActorPingMs(actor: Instance?): number
 	return math.floor(pingSec * 1000)
 end
 
+local function extractVector3(value: any): Vector3?
+	local kind = typeof(value)
+	if kind == "Vector3" then
+		return value :: Vector3
+	elseif kind == "CFrame" then
+		return (value :: CFrame).Position
+	end
+	return nil
+end
+
 local function getRootPosition(actor: Instance?): Vector3?
 	if actor == nil then
 		return nil
+	end
+	if config.GetPosition ~= nil then
+		local ok, customPos = pcall(config.GetPosition, actor)
+		if ok then
+			local vec = extractVector3(customPos)
+			if vec ~= nil then
+				return vec
+			end
+		else
+			warnRateLimited("get_position_error", "GetPosition callback failed: " .. tostring(customPos))
+		end
 	end
 	local model: Model? = nil
 	if actor:IsA("Player") then
@@ -562,6 +585,16 @@ local function computeDistanceStuds(actorA: Instance?, actorB: Instance?): numbe
 		return -1
 	end
 	return round1(dist)
+end
+
+local function resolveDistanceStuds(attacker: Instance?, defender: Instance?, metadata: any): number
+	if type(metadata) == "table" and isFiniteNumber(metadata.distanceStuds) and metadata.distanceStuds >= 0 then
+		return round1(metadata.distanceStuds)
+	end
+	if defender ~= nil then
+		return computeDistanceStuds(attacker, defender)
+	end
+	return -1
 end
 
 -- Metadata sanitization (recursive strip, depth <= 4, <= 1 KB JSON object)
@@ -1389,7 +1422,7 @@ local function recordEvent(
 
 	local attackerPingMs = getActorPingMs(attacker)
 	local defenderPingMs = if defender ~= nil then getActorPingMs(defender) else -1
-	local distanceStuds = if defender ~= nil then computeDistanceStuds(attacker, defender) else -1
+	local distanceStuds = resolveDistanceStuds(attacker, defender, metadata)
 	local attackerIdx = getActorIdx(attacker)
 	local defenderIdx = if defender ~= nil then getActorIdx(defender) else 0
 
@@ -1580,6 +1613,10 @@ local function applyConfig(userConfig: Config)
 
 	if isFiniteNumber(userConfig.AnomalyDistanceStuds) and (userConfig.AnomalyDistanceStuds :: number) >= 1 then
 		config.AnomalyDistanceStuds = round1(math.min(userConfig.AnomalyDistanceStuds :: number, 500))
+	end
+
+	if type(userConfig.GetPosition) == "function" then
+		config.GetPosition = userConfig.GetPosition
 	end
 
 	if type(userConfig.Debug) == "boolean" then

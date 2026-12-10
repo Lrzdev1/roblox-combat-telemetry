@@ -22,7 +22,8 @@ if (options.McpStdio)
     var settingsStore = new SettingsStore(db);
     var keyVault = new KeyVault(settingsStore, options.DataDir);
     var queries = new TelemetryQueries(db, TimeProvider.System, settingsStore);
-    var mcp = new McpHandler(options, settingsStore, queries, keyVault);
+    var snapshots = new SnapshotStore(db, TimeProvider.System);
+    var mcp = new McpHandler(options, settingsStore, queries, keyVault, snapshots: snapshots);
     using var cts = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) =>
     {
@@ -79,6 +80,7 @@ services.AddSingleton<SettingsStore>();
 services.AddSingleton(sp => new KeyVault(sp.GetRequiredService<SettingsStore>(), options.DataDir));
 services.AddSingleton<Ingestor>();
 services.AddSingleton<TelemetryQueries>();
+services.AddSingleton<SnapshotStore>();
 services.AddSingleton<DemoGenerator>();
 services.AddSingleton<SdkFiles>();
 services.AddSingleton<PluginInstaller>();

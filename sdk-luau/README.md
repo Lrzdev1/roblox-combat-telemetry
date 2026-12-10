@@ -46,7 +46,23 @@ All `Log*` functions are O(1), non-yielding, and wrapped in `pcall` so telemetry
 | `MaxPartBytes` | `number` | `900000` | Target encoded size (~900 KB) before rolling over to `part + 1`. |
 | `AnomalyPingMs` | `number` | `180` | Ping threshold (ms) above which raw events are always kept as anomalies (`20..2000`). |
 | `AnomalyDistanceStuds` | `number` | `15` | Distance threshold (studs) above which raw events are always kept as anomalies (`1..500`). |
+| `GetPosition` | `(actor: Player \| Model) -> (Vector3 \| CFrame)?` | `nil` | Optional position resolver for custom replication / lag-compensation frameworks (e.g. BetterReplication, Chrono, Chickynoid) where `HumanoidRootPart` is not moved on the server. Falls back to `HumanoidRootPart.Position` when returning `nil`. |
 | `Debug` | `boolean` | `false` | Print `[CombatTelemetry]` diagnostic logs to Output. |
+
+### Custom Replication & Lag-Compensation Distance
+
+If your game tracks player positions in a custom server table instead of moving `HumanoidRootPart`, pass `GetPosition` in `CT.Init(...)` (returns a `Vector3` or `CFrame`), or pass `{ distanceStuds = ... }` per hit when logging a rewound distance:
+
+```lua
+CT.Init({
+	GetPosition = function(actor)
+		return BetterReplication.GetCFrame(actor) -- Vector3 or CFrame; nil falls back to HumanoidRootPart
+	end,
+})
+
+-- Or override distance on a specific lag-compensated hit:
+CT.LogHit(attacker, defender, "Katana", 25, true, { distanceStuds = rewoundDistance })
+```
 
 > Legacy `ApiKey` and `Endpoint` fields are ignored with a one-time warning; the game never makes outbound HTTP calls.
 

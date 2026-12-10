@@ -11,6 +11,8 @@ import type {
   ServersResponse,
   Settings,
   SettingsUpdate,
+  SnapshotDetail,
+  SnapshotsResponse,
   Status,
   WeaponNamesResponse,
   WeaponsResponse,
@@ -127,4 +129,27 @@ export const api = {
   installPlugin: () => command<InstallPluginResponse>('/api/studio/install-plugin', { method: 'POST' }),
   clearStudioData: () => command<OkResponse>('/api/studio/data', { method: 'DELETE' }),
   shutdown: () => command<OkResponse>('/api/shutdown', { method: 'POST' }),
+  exportEvents: (query: EventsQuery, format: 'csv' | 'json') =>
+    requestText(`/api/events/export${queryString({ ...query, limit: 5000, format })}`),
+  exportWeapons: (query: CommonQuery, format: 'csv' | 'json') =>
+    requestText(`/api/weapons/export${queryString({ ...query, format })}`),
+  snapshots: (signal?: AbortSignal) => requestJson<SnapshotsResponse>('/api/snapshots', { signal }),
+  snapshot: (id: number, signal?: AbortSignal) => requestJson<SnapshotDetail>(`/api/snapshots/${id}`, { signal }),
+  createSnapshot: (body: { name: string; note?: string; source: string; hours: number }) =>
+    requestJson<SnapshotDetail>('/api/snapshots', { method: 'POST', body }),
+  exportSnapshot: (id: number) => requestText(`/api/snapshots/${id}/export`),
+  importSnapshot: (body: unknown) => requestJson<SnapshotDetail>('/api/snapshots/import', { method: 'POST', body }),
+  deleteSnapshot: (id: number) => command<OkResponse>(`/api/snapshots/${id}`, { method: 'DELETE' }),
+}
+
+/** Triggers a browser file download from an API text payload (keeps X-CT auth intact). */
+export function downloadText(content: string, filename: string, mime = 'text/plain; charset=utf-8'): void {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

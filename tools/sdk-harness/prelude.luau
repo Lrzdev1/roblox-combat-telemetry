@@ -153,6 +153,15 @@ Vector3 = {
 	end,
 }
 
+local CF = {}
+CF.__index = CF
+CFrame = {
+	new = function(x, y, z)
+		local pos = if type(x) == "table" and getmetatable(x) == V3 then x else Vector3.new(x or 0, y or 0, z or 0)
+		return setmetatable({ Position = pos }, CF)
+	end,
+}
+
 Random = {
 	new = function(seed)
 		local state = seed or 1
@@ -314,6 +323,9 @@ typeof = function(v)
 		end
 		if getmetatable(v) == V3 then
 			return "Vector3"
+		end
+		if getmetatable(v) == CF then
+			return "CFrame"
 		end
 		if rawget(v, "__isEnumItem") then
 			return "EnumItem"

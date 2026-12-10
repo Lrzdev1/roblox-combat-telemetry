@@ -333,3 +333,37 @@ export interface WeaponVersions {
   versions: PlaceVersion[]
   weapons: VersionWeapon[]
 }
+
+export interface SnapshotSummary {
+  id: number
+  name: string
+  note: string | null
+  source: Source
+  hours: number
+  createdUtc: string
+  totalHits: number
+  rejectionRate: number | null
+  avgPingMs: number | null
+  parryRate: number | null
+  weaponCount: number
+}
+
+export interface SnapshotData {
+  overview: Overview
+  profile: DesyncProfile
+  weapons: WeaponStats[]
+}
+
+export interface SnapshotDetail {
+  id: number
+  name: string
+  note: string | null
+  source: Source
+  hours: number
+  createdUtc: string
+  data: SnapshotData
+}
+
+export interface SnapshotsResponse {
+  items: SnapshotSummary[]
+}

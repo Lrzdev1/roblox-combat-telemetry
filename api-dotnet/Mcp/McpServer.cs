@@ -19,7 +19,8 @@ public sealed class McpHandler(
     TelemetryQueries queries,
     KeyVault? vault = null,
     DrainerStatus? drainer = null,
-    Ingestor? ingestor = null)
+    Ingestor? ingestor = null,
+    SnapshotStore? snapshots = null)
 {
     public const string ProtocolVersion = "2025-03-26";
 
@@ -122,6 +123,8 @@ public sealed class McpHandler(
                     TelemetryQueries.NormalizeSource(OptString(args, "source")),
                     TelemetryQueries.NormalizeHours(OptInt(args, "hours")),
                     Math.Clamp(OptInt(args, "limit") ?? 10, 1, 100)),
+                "list_snapshots" => new { items = snapshots?.List() ?? [] },
+                "get_snapshot" => CallGetSnapshot(args),
                 _ => throw new KeyNotFoundException($"Unknown tool '{name}'."),
             };
 
@@ -222,6 +225,23 @@ public sealed class McpHandler(
         }
 
         return ctx;
+    }
+
+    private object CallGetSnapshot(JsonElement args)
+    {
+        var snapshotId = OptLong(args, "snapshotId");
+        if (snapshotId is null or <= 0)
+        {
+            throw new ArgumentException("Parameter 'snapshotId' (positive integer) is required.");
+        }
+
+        var snap = snapshots?.Get(snapshotId.Value);
+        if (snap is null)
+        {
+            throw new ArgumentException($"Snapshot {snapshotId.Value} was not found.");
+        }
+
+        return snap;
     }
 
     public static async Task RunStdioAsync(McpHandler handler, TextReader input, TextWriter output, CancellationToken ct)
@@ -417,6 +437,11 @@ public sealed class McpHandler(
             }, ["eventId"]),
             Tool("get_weapons", "Get exact per-weapon combat balance counters (attempts, hit rate, parry suffered rate, rejection rate, average damage and ping).", CommonScopeProps()),
             Tool("get_weapon_versions", "Compare weapon balance stats across Roblox published place versions to audit before/after patch impact.", CommonScopeProps()),
-            Tool("get_servers", "List game server sessions ranked by hit volume with rejection rate, average ping and hourly heat cells.", serverProps));
+            Tool("get_servers", "List game server sessions ranked by hit volume with rejection rate, average ping and hourly heat cells.", serverProps),
+            Tool("list_snapshots", "List saved or imported playtest snapshots for before/after comparison.", new JsonObject()),
+            Tool("get_snapshot", "Get full overview, desync profile and weapon balance counters of a saved playtest snapshot.", new JsonObject
+            {
+                ["snapshotId"] = Prop("integer", "Numeric id of the snapshot returned by list_snapshots."),
+            }, ["snapshotId"]));
     }
 }

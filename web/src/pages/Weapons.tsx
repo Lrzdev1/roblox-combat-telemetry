@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { Bullet, LegendItem, WeaponMap } from '@/components/charts'
 import { Empty, ErrorState, Loading, PageHeader } from '@/components/Feedback'
@@ -7,15 +7,17 @@ import { Link } from '@/components/Link'
 import { DemoNotice } from '@/components/PageBits'
 import { playedVersions, VersionCompare } from '@/components/VersionCompare'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api } from '@/lib/api'
+import { api, downloadText } from '@/lib/api'
 import { useGlobalFilters, withGlobalFilters } from '@/lib/filters'
 import { formatNumber, formatPercent } from '@/lib/format'
 import { useI18n, type TranslationKey } from '@/lib/i18n'
 import { useLocation } from '@/lib/router'
 import { StatusContext } from '@/lib/status'
 import { MAX_PING_MS, type WeaponStats } from '@/lib/types'
+import { useAction } from '@/lib/useAction'
 import { usePoll } from '@/lib/usePoll'
 import { cn } from '@/lib/utils'
 
@@ -97,6 +99,7 @@ export function Weapons() {
     return `${base}${base.includes('?') ? '&' : '?'}weapon=${encodeURIComponent(weaponName)}`
   }
   const [sort, setSort] = useState<Sort>({ key: 'attempts', descending: true })
+  const exportAction = useAction()
   const { data, error } = usePoll((signal) => api.weapons(filters, signal), 10_000, `weapons:${filters.source}:${filters.hours}`)
   const versions = usePoll((signal) => api.weaponVersions(filters, signal), 30_000, `versions:${filters.source}:${filters.hours}`)
   const mixed = playedVersions(versions.data?.versions ?? [])
@@ -130,12 +133,34 @@ export function Weapons() {
   const toggleSort = (key: SortKey) =>
     setSort((current) => (current.key === key ? { key, descending: !current.descending } : { key, descending: key !== 'weaponName' }))
 
+  const exportWeapons = (format: 'csv' | 'json') => {
+    void exportAction.run(async () => {
+      const content = await api.exportWeapons(filters, format)
+      const mime = format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8'
+      downloadText(content, `combat-weapons-${filters.source}-${filters.hours}h.${format}`, mime)
+    })
+  }
+
   return (
     <>
       <PageHeader
         title={t('weapons.title')}
         subtitle={subtitle}
         meta={status?.hasDemoData ? <DemoNotice /> : undefined}
+        actions={
+          items.length > 0 ? (
+            <>
+              <Button size="sm" disabled={exportAction.busy} onClick={() => exportWeapons('csv')}>
+                <Download />
+                {t('export.csv')}
+              </Button>
+              <Button size="sm" disabled={exportAction.busy} onClick={() => exportWeapons('json')}>
+                <Download />
+                {t('export.json')}
+              </Button>
+            </>
+          ) : undefined
+        }
         controls={<ScopeBar />}
       />
 

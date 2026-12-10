@@ -742,7 +742,7 @@ public sealed class TelemetryQueries(Database db, TimeProvider time, SettingsSto
         return Math.Round(result, 1);
     }
 
-    public EventsDto Events(EventFilter f)
+    public EventsDto Events(EventFilter f, int maxLimit = 500)
     {
         using var c = db.Open();
         var limits = EffectiveLimits(f.Source).Limits;
@@ -828,7 +828,7 @@ public sealed class TelemetryQueries(Database db, TimeProvider time, SettingsSto
                 ORDER BY time_ms DESC, id DESC LIMIT $limit
                 """;
             Bind(cmd);
-            cmd.Parameters.AddWithValue("$limit", Math.Clamp(f.Limit, 1, 500));
+            cmd.Parameters.AddWithValue("$limit", Math.Clamp(f.Limit, 1, Math.Max(1, maxLimit)));
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {

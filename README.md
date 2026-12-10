@@ -19,6 +19,7 @@
 - **No `HttpService`, no secrets in the game.** The Luau SDK only calls `DataStoreService` and checks DataStore request budgets before every write so it never starves player saves.
 - **Zero player PII.** Never reads or transmits `UserId`, `Name` or `DisplayName`. Players are correlated within a server session using an ephemeral integer index (`P1..Pn`, `NPC` for models).
 - **Real-time Studio playtests.** A lightweight Studio plugin streams playtest events to `localhost` every ~2 seconds with zero cloud configuration.
+- **Playtest snapshots & data export:** Save before/after combat baselines (including Studio playtests), compare rejection rates, parry timing and weapon stats side-by-side, share `.ct-snapshot.json` files with teammates, or export filtered events and weapon tables as CSV/JSON.
 - **Built for AI-assisted debugging.** One-click **Copy for AI** diagnostic reports and a built-in read-only **MCP server** (HTTP and stdio).
 
 ---
@@ -93,6 +94,8 @@ CT.Init({
 	NormalEventSampleRate = 0.25,
 	AnomalyPingMs = 180,        -- optional: tune to your game's lag-comp budget (20..2000)
 	AnomalyDistanceStuds = 15,  -- optional: tune to your weapon reach (1..500)
+	-- Optional: custom position resolver for BetterReplication / Chrono / Chickynoid / server rewind
+	-- GetPosition = function(actor) return BetterReplication.GetCFrame(actor) end,
 })
 
 -- Server hit validation
@@ -119,7 +122,7 @@ See [`sdk-luau/README.md`](sdk-luau/README.md) for the complete SDK reference (`
 
 ## Local MCP Server (AI Assistants)
 
-Combat Telemetry embeds a read-only local MCP server exposing 8 tools: `get_status`, `get_overview`, `get_desync_profile`, `get_events`, `get_event_timeline`, `get_weapons`, `get_weapon_versions`, and `get_servers`.
+Combat Telemetry embeds a read-only local MCP server exposing 10 tools: `get_status`, `get_overview`, `get_desync_profile`, `get_events`, `get_event_timeline`, `get_weapons`, `get_weapon_versions`, `get_servers`, `list_snapshots`, and `get_snapshot`.
 
 - **Streamable HTTP** (while the app is running): `http://127.0.0.1:7878/mcp`
 - **Stdio mode** (reads the local SQLite database directly, no HTTP port required):

@@ -609,4 +609,64 @@ public class QueryTests
         var loose = h.Queries.Events(new EventFilter("live", 24, null, null, null, null, true, 50));
         Assert.Equal(280, Assert.Single(loose.Items).AttackerPingMs);
     }
+
+    [Fact]
+    public async Task Snapshots_create_export_import_and_delete_roundtrip()
+    {
+        using var h = new Harness(configure: false);
+        var ws = h.NowS - (h.NowS % 900);
+        var t0 = ws * 1000;
+        var b = new BatchBuilder("studio", "sess0snap001", ws, 900, 0, t0);
+        b.Add(EventTypes.HitConfirmed, "Katana", 25, 50, 60, 5, 1, 2, "m1", t0);
+        b.Add(EventTypes.HitRejected, "Katana", 0, 220, 60, 18, 1, 2, "m1", t0 + 100, true, """{"reason":"out_of_range"}""");
+        await h.Ingestor.IngestAsync(BatchDecoder.Decode(b.ToJsonString()).Batch!, "bridge");
+
+        var created = h.Snapshots.Create("Before BetterReplication", "Baseline Studio playtest", "studio", 24, h.Queries);
+        Assert.Equal("Before BetterReplication", created.Name);
+        Assert.Equal(2, created.Data.Overview.TotalHits);
+        Assert.Empty(created.Data.Profile.Points); // scatter points stripped to keep snapshots compact
+        Assert.Single(created.Data.Weapons);
+
+        var exported = h.Snapshots.Export(created.Id);
+        Assert.NotNull(exported);
+        Assert.Equal(CombatTelemetry.Storage.SnapshotStore.SchemaVersion, exported!.V);
+
+        // Import into a second fresh Harness (simulating a teammate importing the shared JSON)
+        using var teammate = new Harness(configure: false);
+        var json = System.Text.Json.JsonSerializer.Serialize(exported, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var imported = teammate.Snapshots.Import(doc.RootElement);
+        Assert.Equal("Before BetterReplication", imported.Name);
+        Assert.Equal(2, imported.Data.Overview.TotalHits);
+        Assert.Single(teammate.Snapshots.List());
+
+        // Reject unsupported schema version
+        using var badDoc = System.Text.Json.JsonDocument.Parse("""{"v":99,"name":"bad"}""");
+        Assert.Throws<ArgumentException>(() => teammate.Snapshots.Import(badDoc.RootElement));
+
+        Assert.True(h.Snapshots.Delete(created.Id));
+        Assert.Empty(h.Snapshots.List());
+    }
+
+    [Fact]
+    public async Task Csv_exporters_escape_metadata_and_format_weapon_rows()
+    {
+        using var h = new Harness(configure: false);
+        var ws = h.NowS - (h.NowS % 900);
+        var t0 = ws * 1000;
+        var b = new BatchBuilder("live", "sess0csv0001", ws, 900, 0, t0);
+        b.Add(EventTypes.HitRejected, "Katana", 0, 210, 60, 17.5, 1, 2, "m1", t0, true, """{"reason":"out_of_range","hitbox":"Head"}""");
+        b.Add(EventTypes.HitConfirmed, "Katana", 25, 50, 60, 5.2, 1, 2, "m1", t0 + 100);
+        await Ingest(h, b);
+
+        var events = h.Queries.Events(new EventFilter("live", 24, null, null, null, null, false, 100)).Items;
+        var eventsCsv = CombatTelemetry.Api.Endpoints.FormatEventsCsv(events);
+        Assert.Contains("id,time,source,match_id,event_type", eventsCsv);
+        Assert.Contains("\"{\"\"reason\"\":\"\"out_of_range\"\",\"\"hitbox\"\":\"\"Head\"\"}\"", eventsCsv);
+
+        var weapons = h.Queries.Weapons("live", 24);
+        var weaponsCsv = CombatTelemetry.Api.Endpoints.FormatWeaponsCsv(weapons);
+        Assert.Contains("weapon_name,attempts,swings,confirmed,rejected", weaponsCsv);
+        Assert.Contains("Katana,2,0,1,1", weaponsCsv);
+    }
 }

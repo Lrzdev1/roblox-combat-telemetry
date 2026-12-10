@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { useContext, useState, type ReactNode } from 'react'
 import { Bullet, Envelope, LegendItem } from '@/components/charts'
 import { ParryTimingChart, RateGrid, RateScale } from '@/components/rateCharts'
@@ -13,12 +13,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { api } from '@/lib/api'
+import { api, downloadText } from '@/lib/api'
 import { useGlobalFilters } from '@/lib/filters'
 import { EMPTY, formatNumber, formatPercent } from '@/lib/format'
 import { useI18n, type TranslationKey } from '@/lib/i18n'
 import { setQuery, useLocation } from '@/lib/router'
 import { StatusContext } from '@/lib/status'
+import { useAction } from '@/lib/useAction'
 import {
   EVENT_TYPES,
   MAX_DISTANCE_STUDS,
@@ -63,6 +64,7 @@ export function Desync() {
   const { params } = useLocation()
   const status = useContext(StatusContext)
   const [selectedEvent, setSelectedEvent] = useState<CombatEvent | null>(null)
+  const exportAction = useAction()
 
   const typeParam = params.get('type')
   const weapon = params.get('weapon') ?? ''
@@ -107,6 +109,14 @@ export function Desync() {
 
   const toggleReason = (next: string) => {
     setQuery({ reason: reason === next ? undefined : next })
+  }
+
+  const exportEvents = (format: 'csv' | 'json') => {
+    void exportAction.run(async () => {
+      const content = await api.exportEvents(query, format)
+      const mime = format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8'
+      downloadText(content, `combat-events-${filters.source}-${filters.hours}h.${format}`, mime)
+    })
   }
 
   return (
@@ -398,9 +408,23 @@ export function Desync() {
             <span className="text-xs text-muted">{t('timeline.clickHint')}</span>
           </div>
           {data && (
-            <span className="fig text-xs text-muted">
-              {t('desync.total', { total: formatNumber(data.total, lang), shown: formatNumber(data.items.length, lang) })}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="fig text-xs text-muted">
+                {t('desync.total', { total: formatNumber(data.total, lang), shown: formatNumber(data.items.length, lang) })}
+              </span>
+              {data.total > 0 && (
+                <>
+                  <Button variant="ghost" size="sm" disabled={exportAction.busy} onClick={() => exportEvents('csv')}>
+                    <Download />
+                    {t('export.csv')}
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={exportAction.busy} onClick={() => exportEvents('json')}>
+                    <Download />
+                    {t('export.json')}
+                  </Button>
+                </>
+              )}
+            </div>
           )}
         </CardHeader>
         <div className="flex flex-wrap items-end gap-3 px-5 pt-3 pb-4">

@@ -70,6 +70,14 @@ public sealed class Database
             Exec(c, "PRAGMA user_version=3;", tx);
             tx.Commit();
         }
+
+        if (version < 4)
+        {
+            using var tx = c.BeginTransaction();
+            Exec(c, SchemaV4, tx);
+            Exec(c, "PRAGMA user_version=4;", tx);
+            tx.Commit();
+        }
     }
 
     public static void Exec(SqliteConnection c, string sql, SqliteTransaction? tx = null)
@@ -189,5 +197,19 @@ public sealed class Database
         ALTER TABLE batches ADD COLUMN lim_distance_studs REAL;
         CREATE INDEX IF NOT EXISTS ix_batches_lim ON batches(source, ws) WHERE lim_ping_ms IS NOT NULL;
         DELETE FROM settings WHERE key IN ('anomaly_ping_ms', 'anomaly_distance_studs');
+        """;
+
+    // Saved playtest / milestone snapshots for before/after comparison and teammate sharing.
+    private const string SchemaV4 = """
+        CREATE TABLE IF NOT EXISTS snapshots (
+            id          INTEGER PRIMARY KEY,
+            name        TEXT NOT NULL,
+            note        TEXT,
+            source      TEXT NOT NULL,
+            hours       INTEGER NOT NULL,
+            created_ms  INTEGER NOT NULL,
+            payload     TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_snapshots_created ON snapshots(created_ms DESC);
         """;
 }

@@ -188,7 +188,7 @@ public class DecoderAndIngestTests
 
             using (var c = db.Open())
             {
-                Assert.Equal(3L, Convert.ToInt64(CombatTelemetry.Storage.Database.Scalar(c, "PRAGMA user_version;")));
+                Assert.True(Convert.ToInt64(CombatTelemetry.Storage.Database.Scalar(c, "PRAGMA user_version;")) >= 3L);
                 using var colsCmd = c.CreateCommand();
                 colsCmd.CommandText = "PRAGMA table_info(batches);";
                 var cols = new HashSet<string>();
