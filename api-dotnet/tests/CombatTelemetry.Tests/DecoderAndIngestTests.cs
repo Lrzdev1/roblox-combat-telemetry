@@ -238,4 +238,18 @@ public class DecoderAndIngestTests
         Assert.False(CombatTelemetry.Infrastructure.AppOptions.Parse(["--no-tray"]).EnableTray);
         Assert.False(CombatTelemetry.Infrastructure.AppOptions.Parse(["--mcp"]).EnableTray);
     }
+
+    [Fact]
+    public void Rbxmx_model_generator_produces_valid_xml_and_escapes_cdata()
+    {
+        const string sample = "-- comment with ]]> terminator\nreturn { ok = true }\n";
+        var xml = CombatTelemetry.Studio.SdkFiles.BuildModuleRbxmx("CombatTelemetry", sample);
+        var doc = System.Xml.Linq.XDocument.Parse(xml);
+
+        var item = Assert.Single(doc.Root!.Elements("Item"));
+        Assert.Equal("ModuleScript", item.Attribute("class")?.Value);
+        var props = item.Element("Properties")!;
+        Assert.Equal("CombatTelemetry", props.Element("string")?.Value);
+        Assert.Equal(sample, props.Element("ProtectedString")?.Value);
+    }
 }

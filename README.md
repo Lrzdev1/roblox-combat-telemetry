@@ -85,7 +85,13 @@ Click **Load demo data** on the **Setup** page to explore every chart immediatel
 
 ### 2. Instrument your Roblox game
 
-Copy `CombatTelemetry.lua` (from the **Setup** page, GitHub Releases, or [`sdk-luau/CombatTelemetry.lua`](sdk-luau/CombatTelemetry.lua)) into `ServerScriptService` as a `ModuleScript` named `CombatTelemetry`:
+Install the Luau SDK into `ServerScriptService` using whichever workflow you prefer:
+
+- **Drag & drop (easiest):** download **`CombatTelemetry.rbxmx`** from the **Setup** page or **GitHub Releases** and drag it directly into Roblox Studio (move the `CombatTelemetry` `ModuleScript` into `ServerScriptService`).
+- **Manual:** copy [`sdk-luau/CombatTelemetry.lua`](sdk-luau/CombatTelemetry.lua) into `ServerScriptService` as a `ModuleScript` named `CombatTelemetry`.
+- **Rojo / Wally:** [`sdk-luau/`](sdk-luau/) includes [`default.project.json`](sdk-luau/default.project.json) and [`wally.toml`](sdk-luau/wally.toml) (`lrzdev1/combat-telemetry`, server realm).
+
+Then log hits and parries from your server combat script:
 
 ```lua
 local CT = require(game.ServerScriptService.CombatTelemetry)

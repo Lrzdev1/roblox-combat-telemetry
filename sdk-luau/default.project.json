@@ -1,0 +1,6 @@
+{
+  "name": "CombatTelemetry",
+  "tree": {
+    "$path": "CombatTelemetry.lua"
+  }
+}

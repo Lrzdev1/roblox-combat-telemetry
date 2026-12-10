@@ -4,7 +4,10 @@ Server-only Roblox Luau SDK for local-first combat telemetry. No external backen
 
 ## Quick Start
 
-1. Copy [`CombatTelemetry.lua`](CombatTelemetry.lua) into `ServerScriptService` as a `ModuleScript` named `CombatTelemetry`.
+1. Install the SDK into `ServerScriptService`:
+   - **Drag & drop:** download `CombatTelemetry.rbxmx` from GitHub Releases (or the local app's Setup page) and drop it into Roblox Studio, then place the `CombatTelemetry` `ModuleScript` in `ServerScriptService`.
+   - **Manual:** copy [`CombatTelemetry.lua`](CombatTelemetry.lua) into `ServerScriptService` as a `ModuleScript` named `CombatTelemetry`.
+   - **Rojo / Wally:** this folder contains [`default.project.json`](default.project.json) (`rojo build -o CombatTelemetry.rbxm`) and [`wally.toml`](wally.toml) (`lrzdev1/combat-telemetry`).
 2. Call `Init` and log hits/parries from your server combat script (see [`examples/SwordExample.server.lua`](examples/SwordExample.server.lua)):
 
 ```lua

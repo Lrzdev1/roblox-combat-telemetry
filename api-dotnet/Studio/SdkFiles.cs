@@ -6,6 +6,7 @@ namespace CombatTelemetry.Studio;
 public sealed class SdkFiles(IHostEnvironment env)
 {
     public const string SdkFileName = "CombatTelemetry.lua";
+    public const string SdkModelFileName = "CombatTelemetry.rbxmx";
     public const string PluginFileName = "CombatTelemetryBridge.plugin.lua";
 
     private static readonly Dictionary<string, string> RepoPaths = new(StringComparer.Ordinal)
@@ -16,6 +17,12 @@ public sealed class SdkFiles(IHostEnvironment env)
 
     public string? Read(string fileName)
     {
+        if (string.Equals(fileName, SdkModelFileName, StringComparison.Ordinal))
+        {
+            var source = Read(SdkFileName);
+            return source is null ? null : BuildModuleRbxmx("CombatTelemetry", source);
+        }
+
         if (!RepoPaths.TryGetValue(fileName, out var repoPath))
         {
             return null;
@@ -39,6 +46,25 @@ public sealed class SdkFiles(IHostEnvironment env)
 
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    /// <summary>Wraps Luau source in a valid Roblox Studio XML model (.rbxmx) containing one ModuleScript.</summary>
+    public static string BuildModuleRbxmx(string moduleName, string luauSource)
+    {
+        var escapedSource = luauSource.Replace("]]>", "]]]]><![CDATA[>", StringComparison.Ordinal);
+        var escapedName = System.Security.SecurityElement.Escape(moduleName) ?? moduleName;
+        return string.Join('\n',
+            "<roblox xmlns:xmime=\"http://www.w3.org/2005/05/xmlmime\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"http://www.roblox.com/roblox.xsd\" version=\"4\">",
+            "\t<External>null</External>",
+            "\t<External>nil</External>",
+            "\t<Item class=\"ModuleScript\" referent=\"RBX0\">",
+            "\t\t<Properties>",
+            $"\t\t\t<string name=\"Name\">{escapedName}</string>",
+            $"\t\t\t<ProtectedString name=\"Source\"><![CDATA[{escapedSource}]]></ProtectedString>",
+            "\t\t</Properties>",
+            "\t</Item>",
+            "</roblox>",
+            string.Empty);
     }
 }
 

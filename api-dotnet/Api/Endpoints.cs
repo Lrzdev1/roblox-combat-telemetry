@@ -299,9 +299,15 @@ public static class Endpoints
         api.MapGet("/sdk/{file}", (string file, SdkFiles files) =>
         {
             var content = files.Read(file);
-            return content is null
-                ? Results.NotFound(new { error = "Unknown file." })
-                : Results.File(Encoding.UTF8.GetBytes(content), "text/plain; charset=utf-8", file);
+            if (content is null)
+            {
+                return Results.NotFound(new { error = "Unknown file." });
+            }
+
+            var mime = file.EndsWith(".rbxmx", StringComparison.OrdinalIgnoreCase)
+                ? "application/xml; charset=utf-8"
+                : "text/plain; charset=utf-8";
+            return Results.File(Encoding.UTF8.GetBytes(content), mime, file);
         });
 
         api.MapPost("/studio/install-plugin", (PluginInstaller installer) =>

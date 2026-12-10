@@ -33,7 +33,7 @@ export class ApiError extends Error {
   }
 }
 
-export type SdkFile = 'CombatTelemetry.lua' | 'CombatTelemetryBridge.plugin.lua'
+export type SdkFile = 'CombatTelemetry.lua' | 'CombatTelemetry.rbxmx' | 'CombatTelemetryBridge.plugin.lua'
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'DELETE'

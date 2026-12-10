@@ -164,6 +164,15 @@ function StudioCard() {
           variant="ghost"
           size="sm"
           disabled={download.busy}
+          onClick={() => void download.run(() => downloadFile('CombatTelemetry.rbxmx'))}
+        >
+          <Download />
+          {t('setup.studio.downloadRbxmx')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={download.busy}
           onClick={() => void download.run(() => downloadFile('CombatTelemetry.lua'))}
         >
           <Download />

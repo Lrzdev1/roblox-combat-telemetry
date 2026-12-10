@@ -1,0 +1,12 @@
+[package]
+name = "lrzdev1/combat-telemetry"
+description = "Local-first combat telemetry Luau SDK for Roblox (desync audit, parry timing, weapon balance)."
+version = "0.2.1"
+license = "MIT"
+authors = ["Lrzdev1"]
+realm = "server"
+registry = "https://github.com/UpliftGames/wally-index"
+include = ["CombatTelemetry.lua", "default.project.json", "wally.toml", "README.md"]
+exclude = ["examples/**"]
+
+[dependencies]

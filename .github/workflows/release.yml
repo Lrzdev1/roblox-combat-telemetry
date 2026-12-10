@@ -75,8 +75,9 @@ jobs:
           chmod +x publish/linux-x64/CombatTelemetry
           tar -czf release-files/CombatTelemetry-linux-x64.tar.gz -C publish/linux-x64 CombatTelemetry
 
-          # Standalone Luau SDK, Studio bridge plugin and checksums
+          # Standalone Luau SDK, drag-and-drop .rbxmx model, Studio bridge plugin and checksums
           cp sdk-luau/CombatTelemetry.lua release-files/
+          node tools/build-rbxmx.mjs release-files/CombatTelemetry.rbxmx
           cp studio-plugin/CombatTelemetryBridge.plugin.lua release-files/
           (cd release-files && sha256sum * > SHA256SUMS.txt)
 
