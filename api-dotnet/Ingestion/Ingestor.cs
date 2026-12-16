@@ -14,6 +14,12 @@ public sealed class Ingestor(Database db, TimeProvider time)
     public long LastBridgeBatchMs { get; private set; }
     public long BridgeBatches { get; private set; }
 
+    public void ResetBridgeStats()
+    {
+        LastBridgeBatchMs = 0;
+        BridgeBatches = 0;
+    }
+
     public async Task<IngestResult> IngestAsync(DecodedBatch batch, string origin, CancellationToken ct = default)
     {
         await db.WriteLock.WaitAsync(ct);

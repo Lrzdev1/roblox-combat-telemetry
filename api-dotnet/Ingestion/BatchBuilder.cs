@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace CombatTelemetry.Ingestion;
 
 /// <summary>
-/// Builds batch v1 payloads exactly like the Luau SDK does (docs/CONTRACTS.md §2). Used by the demo generator and
+/// Builds batch v1 payloads exactly like the Luau SDK does. Used by the demo generator and
 /// by tests to simulate game servers, so both exercise the real decoder.
 /// </summary>
 public sealed class BatchBuilder(

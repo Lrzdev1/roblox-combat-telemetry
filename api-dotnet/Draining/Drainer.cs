@@ -15,7 +15,7 @@ public enum CycleOutcome
 public sealed record CycleResult(CycleOutcome Outcome, int Drained = 0, int OpenKeys = 0, int OpenStudioKeys = 0, bool OutOfTime = false);
 
 /// <summary>
-/// One drain cycle (docs/ARQUITETURA.md §4.2): take the lease in _meta, walk hourly scopes from the cursor to now,
+/// One drain cycle: take the lease in _meta, walk hourly scopes from the cursor to now,
 /// GET closed batches, ingest them in one SQLite transaction, then DELETE them from the data store.
 /// Open batches are only read ("tail") so Studio sessions show up while they are still running.
 /// </summary>

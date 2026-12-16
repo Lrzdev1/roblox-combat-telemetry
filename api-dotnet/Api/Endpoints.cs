@@ -14,6 +14,7 @@ using CombatTelemetry.Studio;
 namespace CombatTelemetry.Api;
 
 public sealed record DemoRequest(int? Hours);
+public sealed record ProfileRequest(string? Name);
 public sealed record CreateSnapshotRequest(string? Name, string? Note, string? Source, int? Hours);
 
 public static class Endpoints
@@ -27,9 +28,11 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/status", (AppOptions options, SettingsStore settings, KeyVault vault, DrainerStatus drainer, Ingestor ingestor, TelemetryQueries queries) =>
+        api.MapGet("/status", (AppOptions options, SettingsStore settings, KeyVault vault, DrainerStatus drainer, Ingestor ingestor, TelemetryQueries queries, ProfileService profiles) =>
         {
             var snapshot = drainer.Snapshot();
+            var allProfiles = profiles.List();
+            var active = profiles.Active;
             var totals = queries.Totals();
             var pluginPath = PluginInstaller.InstalledPath();
             var effective = settings.EffectiveAnomalyLimits();
@@ -37,6 +40,10 @@ public static class Endpoints
             {
                 version = Version,
                 dataDir = options.DataDir,
+                profile = new { id = active.Id, name = active.Name, count = allProfiles.Count },
+                profileIssues = allProfiles
+                    .Where(p => !p.Active && p.ErrorKind == DrainerErrorKinds.Auth)
+                    .Select(p => new { id = p.Id, name = p.Name, errorKind = p.ErrorKind, lastError = p.LastError }),
                 configured = settings.UniverseId is not null && vault.HasKey,
                 universeId = settings.UniverseId,
                 dataStoreName = settings.DataStoreName,
@@ -268,6 +275,33 @@ public static class Endpoints
         api.MapGet("/desync/profile", (TelemetryQueries q, string? source, int? hours, string? weapon) =>
             Results.Ok(q.DesyncProfile(TelemetryQueries.NormalizeSource(source), TelemetryQueries.NormalizeHours(hours), 900, weapon)));
 
+        api.MapGet("/profiles", (ProfileService profiles) => Results.Ok(new { activeId = profiles.Active.Id, items = profiles.List() }));
+
+        api.MapPost("/profiles", (ProfileService profiles, ProfileRequest body) =>
+            ProfileCommand(() =>
+            {
+                var created = profiles.Create(body.Name ?? string.Empty);
+                return new { ok = true, profile = created };
+            }));
+
+        api.MapPost("/profiles/{id}/rename", (ProfileService profiles, string id, ProfileRequest body) =>
+            ProfileCommand(() => new { ok = true, profile = profiles.Rename(id, body.Name ?? string.Empty) }));
+
+        api.MapPost("/profiles/{id}/activate", async (ProfileService profiles, DrainerService drainer, string id, CancellationToken ct) =>
+            await ProfileCommandAsync(async () =>
+            {
+                await profiles.ActivateAsync(id, ct);
+                drainer.Trigger();
+                return new { ok = true };
+            }));
+
+        api.MapDelete("/profiles/{id}", async (ProfileService profiles, string id, CancellationToken ct) =>
+            await ProfileCommandAsync(async () =>
+            {
+                await profiles.DeleteAsync(id, ct);
+                return new { ok = true };
+            }));
+
         api.MapGet("/settings", (SettingsService s) => Results.Ok(s.Get()));
 
         api.MapPost("/settings", async (SettingsService s, SettingsUpdate body, CancellationToken ct) =>
@@ -377,6 +411,34 @@ public static class Endpoints
 
         // Unknown API routes must not fall through to the SPA.
         api.MapFallback(() => Results.NotFound(new { error = "Not found." }));
+    }
+
+    private static IResult ProfileCommand(Func<object> action)
+    {
+        try
+        {
+            return Results.Ok(action());
+        }
+        catch (ProfileException ex)
+        {
+            return Results.Ok(new { ok = false, error = ex.Message });
+        }
+    }
+
+    private static async Task<IResult> ProfileCommandAsync(Func<Task<object>> action)
+    {
+        try
+        {
+            return Results.Ok(await action());
+        }
+        catch (ProfileException ex)
+        {
+            return Results.Ok(new { ok = false, error = ex.Message });
+        }
+        catch (IOException ex)
+        {
+            return Results.Ok(new { ok = false, error = "Could not change the profile folder: " + ex.Message });
+        }
     }
 
     private static readonly JsonSerializerOptions ExportJsonOptions = new(JsonSerializerDefaults.Web)

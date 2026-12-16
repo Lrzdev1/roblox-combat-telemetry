@@ -20,6 +20,7 @@
 - **Zero player PII.** Never reads or transmits `UserId`, `Name` or `DisplayName`. Players are correlated within a server session using an ephemeral integer index (`P1..Pn`, `NPC` for models).
 - **Real-time Studio playtests.** A lightweight Studio plugin streams playtest events to `localhost` every ~2 seconds with zero cloud configuration.
 - **Playtest snapshots & data export:** Save before/after combat baselines (including Studio playtests), compare rejection rates, parry timing and weapon stats side-by-side, share `.ct-snapshot.json` files with teammates, or export filtered events and weapon tables as CSV/JSON.
+- **Several games or environments in one app.** Create a profile per game or environment (staging and production, for example) in **Setup → Profiles**. Each profile has its own database and API key, and the profiles you are not viewing keep draining in the background.
 - **Built for AI-assisted debugging.** One-click **Copy for AI** diagnostic reports and a built-in read-only **MCP server** (HTTP and stdio).
 
 ---
@@ -149,15 +150,21 @@ Combat Telemetry embeds a read-only local MCP server exposing 10 tools: `get_sta
 ## CLI Options & Headless / 24/7 Usage
 
 ```text
-CombatTelemetry [--port 7878] [--data-dir <path>] [--no-browser] [--no-tray] [--mcp]
+CombatTelemetry [--port 7878] [--data-dir <path>] [--profile <name>] [--no-browser] [--no-tray] [--mcp]
 ```
 
-Environment variables: `CT_PORT`, `CT_DATA_DIR`, `CT_NO_TRAY=1`.
+Environment variables: `CT_PORT`, `CT_DATA_DIR`, `CT_PROFILE`, `CT_NO_TRAY=1`.
+
+`--profile` opens a profile by name or id for this run only (it does not change the profile the next launch opens). It also selects which profile the `--mcp` stdio server reads.
 
 Default data folders:
 - **Windows:** `%LOCALAPPDATA%\CombatTelemetry`
 - **macOS:** `~/Library/Application Support/CombatTelemetry`
 - **Linux:** `~/.local/share/combat-telemetry`
+
+### Profiles
+
+The default profile lives in the data folder itself, so existing installs keep their data. Every other profile has its own folder under `profiles/<id>/` with its own `telemetry.db` and API key. Only the profile on screen serves the dashboard, but every configured profile is drained every few minutes, so the game servers of a profile you are not looking at never fall back to counters-only mode. Studio playtests are always recorded in the profile on screen.
 
 For continuous 24/7 draining on a small VPS or home server without exposing an unauthenticated web server to the internet, run headless and reach the local-only dashboard over an SSH tunnel (or Tailscale):
 

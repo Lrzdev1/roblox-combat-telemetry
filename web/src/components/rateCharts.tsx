@@ -4,7 +4,6 @@ import { formatNumber, formatPercent, formatPercentTick } from '@/lib/format'
 import type { Lang } from '@/lib/i18n'
 import { MAX_DISTANCE_STUDS, MAX_PING_MS, MIN_SLICE_HITS, type CurveBin, type GridCell, type HourCell, type OverviewPoint, type ParryTimingBin } from '@/lib/types'
 
-/* ------------------------------------------------------------------ rate colour scale */
 
 type Lab = [number, number, number]
 
@@ -84,7 +83,6 @@ export function RateScale({ lang, labels }: { lang: Lang; labels: { rate: string
   )
 }
 
-/* ------------------------------------------------------------------ helpers */
 
 /** Contiguous runs of points with a value, so a line breaks where data is missing. */
 function runs<T>(items: T[], has: (item: T) => boolean): T[][] {
@@ -103,7 +101,6 @@ function runs<T>(items: T[], has: (item: T) => boolean): T[][] {
 
 const path = (points: Array<[number, number]>) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')
 
-/* ------------------------------------------------------------------ hourly panels */
 
 interface HourBucket {
   start: number
@@ -181,7 +178,6 @@ export function HourlyPanels({
   const barW = Math.max(1, band * (band > 8 ? 0.7 : 0.86))
   const cx = (index: number) => margin.left + index * band + band / 2
 
-  // Hits
   const hitTicks = niceTicks(Math.max(1, ...buckets.map((b) => b.confirmed + b.rejected)), 2, 0, true)
   const hitTop = hitTicks[hitTicks.length - 1]
   const yHits = (v: number) => panel.hits.top + panel.hits.height - (v / hitTop) * panel.hits.height
@@ -193,7 +189,6 @@ export function HourlyPanels({
   const rateTop = rateTicks[rateTicks.length - 1]
   const yRate = (v: number) => panel.rate.top + panel.rate.height - (Math.min(v, rateTop) / rateTop) * panel.rate.height
 
-  // Average ping
   const pingOf = (b: HourBucket) => (b.pingWeight > 0 ? b.pingTotal / b.pingWeight : null)
   const pings = buckets.map(pingOf)
   const pingTicks = niceTicks(Math.max(maxPingMs * 1.2, ...pings.map((p) => (p ?? 0) * 1.08)), 2, 0, true)
@@ -254,7 +249,6 @@ export function HourlyPanels({
             </clipPath>
           </defs>
 
-          {/* hits */}
           {title(panel.hits.top, labels.hits)}
           {axis(hitTicks, yHits, (v) => formatNumber(v, lang), 'h')}
           {buckets.map((bucket, index) => {
@@ -272,7 +266,6 @@ export function HourlyPanels({
             )
           })}
 
-          {/* rejection rate */}
           {title(panel.rate.top, labels.rate)}
           {axis(rateTicks, yRate, (v) => formatPercentTick(v, lang), 'r')}
           {reference(yRate(0.05), labels.watch, 'r5')}
@@ -287,7 +280,6 @@ export function HourlyPanels({
             <circle key={`rl${i}`} cx={cx(i)} cy={yRate(rates[i] as number)} r={2.5} fill={(rates[i] as number) >= 0.1 ? 'var(--color-negative)' : 'var(--color-soft)'} />
           ))}
 
-          {/* ping */}
           {title(panel.ping.top, labels.ping)}
           {axis(pingTicks, yPing, (v) => `${formatNumber(v, lang)}`, 'p')}
           {reference(yPing(maxPingMs), labels.limit, 'p180')}
@@ -301,7 +293,6 @@ export function HourlyPanels({
             <circle key={`pl${i}`} cx={cx(i)} cy={yPing(pings[i] as number)} r={2.5} fill={(pings[i] as number) > maxPingMs ? 'var(--color-negative)' : 'var(--color-soft)'} />
           ))}
 
-          {/* crosshair */}
           {hover !== null && (
             <g pointerEvents="none">
               <line x1={cx(hover)} x2={cx(hover)} y1={panel.hits.top} y2={panel.ping.top + panel.ping.height} stroke="var(--color-control)" />
@@ -357,7 +348,6 @@ export function HourlyPanels({
   )
 }
 
-/* ------------------------------------------------------------------ rejection × ping curve */
 
 export interface CurveLabels {
   x: string
@@ -470,7 +460,6 @@ export function RejectionCurve({
             {labels.y}
           </text>
 
-          {/* validation limit */}
           <line x1={x(maxPingMs)} x2={x(maxPingMs)} y1={margin.top} y2={y(0)} stroke="var(--color-muted)" strokeDasharray="3 3" />
           <text x={x(maxPingMs) + 6} y={margin.top + 10} fontSize={11} fill="var(--color-muted)">
             {maxPingMs} ms
@@ -546,7 +535,6 @@ export function RejectionCurve({
   )
 }
 
-/* ------------------------------------------------------------------ ping × distance rate grid */
 
 export interface GridLabels {
   x: string
@@ -669,7 +657,6 @@ export function RateGrid({
   )
 }
 
-/* ------------------------------------------------------------------ per-server heat strip */
 
 const STRIP_MIN_HITS = 10
 
@@ -718,7 +705,6 @@ export function HeatStrip({ cells, sinceUtc, lang, labels }: { cells: HourCell[]
   )
 }
 
-/* ------------------------------------------------------------------ parry timing distribution curves */
 
 /** Monotone cubic spline (Fritsch-Carlson) for strictly increasing x; never overshoots zero or peaks. */
 function monotonePath(points: Array<[number, number]>): string {
@@ -844,13 +830,11 @@ export function ParryTimingChart({
             </g>
           ))}
 
-          {/* 0 ms reference */}
           <line x1={xMs(0)} x2={xMs(0)} y1={margin.top} y2={baseY} stroke="var(--color-ink)" strokeOpacity={0.55} strokeDasharray="3 3" pointerEvents="none" />
           <text x={xMs(0)} y={margin.top - 6} textAnchor="middle" fontSize={11} fill="var(--color-muted)" pointerEvents="none">
             {labels.center}
           </text>
 
-          {/* success & fail distribution curves */}
           {successPoints.length >= 2 && (
             <g pointerEvents="none">
               <path d={areaOf(successLine, successPoints)} fill="var(--color-positive)" opacity={0.14} />
@@ -864,7 +848,6 @@ export function ParryTimingChart({
             </g>
           )}
 
-          {/* hover crosshair and points */}
           {hovered && hover !== null && (
             <g pointerEvents="none">
               <line x1={cx(hover)} x2={cx(hover)} y1={margin.top} y2={baseY} stroke="var(--color-control)" />

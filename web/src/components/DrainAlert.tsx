@@ -1,6 +1,8 @@
 import { AlertTriangle, KeyRound } from 'lucide-react'
 import { useContext, useEffect, useState } from 'react'
 import { Link } from '@/components/Link'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { useLocation } from '@/lib/router'
 import { OfflineContext, StatusContext } from '@/lib/status'
@@ -14,6 +16,15 @@ const STALLED_AFTER_MS = 3 * 60_000
  * 60-day inactivity expiry) always shows; throttling or network trouble shows only when it persists.
  */
 export function DrainAlert() {
+  return (
+    <>
+      <ActiveProfileAlert />
+      <OtherProfilesAlert />
+    </>
+  )
+}
+
+function ActiveProfileAlert() {
   const { t } = useI18n()
   const { pathname } = useLocation()
   const status = useContext(StatusContext)
@@ -69,5 +80,36 @@ function Banner({ tone, icon, title, children }: { tone: 'negative' | 'warning';
         {children}
       </div>
     </div>
+  )
+}
+
+/** A profile that is not on screen has no page of its own to show its failure, so it is named here. */
+function OtherProfilesAlert() {
+  const { t } = useI18n()
+  const issues = useContext(StatusContext)?.profileIssues ?? []
+  const [switching, setSwitching] = useState(false)
+  if (issues.length === 0) return null
+
+  const open = async (id: string) => {
+    setSwitching(true)
+    try {
+      await api.activateProfile(id)
+      window.location.assign('/setup')
+    } catch {
+      setSwitching(false)
+    }
+  }
+
+  return (
+    <Banner tone="negative" icon={<KeyRound className="mt-0.5 size-4 shrink-0" strokeWidth={1.6} />} title={t('alert.profiles.title')}>
+      <p>{t('alert.profiles.body', { names: issues.map((issue) => issue.name).join(', ') })}</p>
+      <div className="flex flex-wrap gap-2">
+        {issues.map((issue) => (
+          <Button key={issue.id} size="sm" disabled={switching} onClick={() => void open(issue.id)}>
+            {t('alert.profiles.action', { name: issue.name })}
+          </Button>
+        ))}
+      </div>
+    </Banner>
   )
 }

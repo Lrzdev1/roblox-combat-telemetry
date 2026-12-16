@@ -2,6 +2,7 @@ import { Crosshair, Gauge, GitCompareArrows, Power, Settings, Swords, type Lucid
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DrainAlert } from '@/components/DrainAlert'
 import { Link } from '@/components/Link'
+import { ProfileBar } from '@/components/ProfileBar'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { HOUR_OPTIONS, SOURCES, useGlobalFilters } from '@/lib/filters'
@@ -25,12 +26,9 @@ const HOUR_LABELS: Record<number, string> = { 1: '1 h', 6: '6 h', 24: '24 h', 72
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none">
-      {/* blades */}
       <path d="M6.5 17.5 L20 4" stroke="currentColor" strokeWidth="1.75" />
       <path d="M17.5 17.5 L4 4" stroke="currentColor" strokeWidth="1.75" />
-      {/* cross-guards and grips */}
       <path d="M4.5 15.5 L8.5 19.5 M17.5 19.5 L21.5 15.5 M6.5 17.5 L3.5 20.5 M17.5 17.5 L20.5 20.5" stroke="currentColor" strokeWidth="1.75" />
-      {/* the point of contact */}
       <rect x="10" y="9" width="4" height="4" transform="rotate(45 12 11)" fill="var(--color-ground)" />
       <rect x="10.75" y="9.75" width="2.5" height="2.5" transform="rotate(45 12 11)" fill="var(--color-accent)" />
     </svg>
@@ -238,6 +236,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </nav>
         <main className="flex min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-12">
+          <ProfileBar />
           <DrainAlert />
           {children}
         </main>

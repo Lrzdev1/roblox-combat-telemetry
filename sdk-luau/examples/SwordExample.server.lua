@@ -87,7 +87,7 @@ swordHitRemote.OnServerEvent:Connect(function(attacker: Player, targetModel: any
 		return
 	end
 
-	-- 1. Swing that hit nobody -> HIT_ATTEMPT
+	-- Swing that hit nobody -> HIT_ATTEMPT
 	if targetModel == nil then
 		CT.LogAttempt(attacker, WEAPON_NAME, { move = "light_slash" })
 		return
@@ -107,7 +107,7 @@ swordHitRemote.OnServerEvent:Connect(function(attacker: Player, targetModel: any
 	local defenderPlayer = Players:GetPlayerFromCharacter(targetModel)
 	local defender: Player | Model = defenderPlayer or targetModel
 
-	-- 2. Server-side range check (12 studs max) -> confirmed true/false
+	-- Server-side range check (12 studs max) -> confirmed true/false
 	local distance = (attackerRoot.Position - targetRoot.Position).Magnitude
 	if distance > MAX_RANGE_STUDS then
 		CT.LogHit(attacker, defender, WEAPON_NAME, BASE_DAMAGE, false, {
@@ -117,7 +117,7 @@ swordHitRemote.OnServerEvent:Connect(function(attacker: Player, targetModel: any
 		return
 	end
 
-	-- 3. Parry check (defender Player only) -> PARRY_SUCCESS / PARRY_FAIL
+	-- Parry check (defender Player only) -> PARRY_SUCCESS / PARRY_FAIL
 	if defenderPlayer then
 		local windowEnd = parryUntil[defenderPlayer]
 		if windowEnd then
@@ -139,7 +139,7 @@ swordHitRemote.OnServerEvent:Connect(function(attacker: Player, targetModel: any
 		end
 	end
 
-	-- 4. Confirmed hit -> apply damage and log HIT_CONFIRMED
+	-- Confirmed hit -> apply damage and log HIT_CONFIRMED
 	targetHum:TakeDamage(BASE_DAMAGE)
 	CT.LogHit(attacker, defender, WEAPON_NAME, BASE_DAMAGE, true, {
 		move = "light_slash",

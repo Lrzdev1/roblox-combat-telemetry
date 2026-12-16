@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 
 namespace CombatTelemetry.OpenCloud;
 
-/// <summary>Which experience / data store to talk to, and with which key.</summary>
 public sealed record OpenCloudTarget(long UniverseId, string DataStoreName, string ApiKey);
 
 public sealed record EntryListPage(IReadOnlyList<string> EntryIds, string? NextPageToken, DateTimeOffset ServerTime);

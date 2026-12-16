@@ -44,6 +44,21 @@ public sealed class DrainerStatus
         }
     }
 
+    /// <summary>Forgets everything: the app now looks at another profile.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _state = DrainerStates.NotConfigured;
+            _lastRun = null;
+            _lastSuccess = null;
+            _lastError = null;
+            _errorKind = null;
+            _pending = 0;
+            _drained = 0;
+        }
+    }
+
     public void CycleStarted(DateTimeOffset now)
     {
         lock (_gate)

@@ -1,6 +1,5 @@
 namespace CombatTelemetry.Infrastructure;
 
-/// <summary>Command-line / environment options for the local app.</summary>
 public sealed class AppOptions
 {
     public const int DefaultPort = 7878;
@@ -11,6 +10,9 @@ public sealed class AppOptions
     public bool EnableTray { get; init; } = true;
     public bool McpStdio { get; init; }
 
+    /// <summary>Profile (id or name) to open instead of the last active one; not remembered for the next launch.</summary>
+    public string? Profile { get; init; }
+
     public string BaseUrl => $"http://127.0.0.1:{Port}";
 
     public static AppOptions Parse(string[] args)
@@ -20,6 +22,7 @@ public sealed class AppOptions
         var openBrowser = true;
         var enableTray = !string.Equals(Environment.GetEnvironmentVariable("CT_NO_TRAY"), "1", StringComparison.Ordinal);
         var mcpStdio = false;
+        var profile = Environment.GetEnvironmentVariable("CT_PROFILE");
 
         if (int.TryParse(Environment.GetEnvironmentVariable("CT_PORT"), out var envPort))
         {
@@ -36,6 +39,10 @@ public sealed class AppOptions
                     break;
                 case "--data-dir" when i + 1 < args.Length:
                     dataDir = args[i + 1];
+                    i++;
+                    break;
+                case "--profile" when i + 1 < args.Length:
+                    profile = args[i + 1];
                     i++;
                     break;
                 case "--no-browser":
@@ -64,6 +71,7 @@ public sealed class AppOptions
             OpenBrowser = openBrowser,
             EnableTray = enableTray,
             McpStdio = mcpStdio,
+            Profile = string.IsNullOrWhiteSpace(profile) ? null : profile.Trim(),
         };
     }
 }

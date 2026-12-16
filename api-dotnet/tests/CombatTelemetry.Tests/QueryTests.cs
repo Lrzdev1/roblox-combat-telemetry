@@ -512,11 +512,7 @@ public class QueryTests
         var client = new CombatTelemetry.OpenCloud.OpenCloudClient(
             new HttpClient(h.Cloud) { BaseAddress = new Uri(CombatTelemetry.OpenCloud.OpenCloudClient.BaseUrl) },
             new CombatTelemetry.OpenCloud.OpsLimiter(h.Clock, 100_000));
-        var drainerService = new CombatTelemetry.Draining.DrainerService(
-            h.Drainer,
-            h.Status,
-            h.Clock,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<CombatTelemetry.Draining.DrainerService>.Instance);
+        var drainerService = h.CreateService();
         var svc = new CombatTelemetry.Api.SettingsService(
             h.Settings,
             h.Vault,

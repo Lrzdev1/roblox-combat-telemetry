@@ -62,7 +62,7 @@ public static class SystemTray
         }
     }
 
-    // ------------------------------------------------------------------ Windows (Win32 Shell_NotifyIconW)
+    // Windows: Win32 Shell_NotifyIconW
 
     private sealed class WindowsTray : IDisposable
     {
@@ -406,7 +406,7 @@ public static class SystemTray
         private static extern bool Shell_NotifyIconW(uint dwMessage, ref NotifyIconDataW lpData);
     }
 
-    // ------------------------------------------------------------------ Linux (Ayatana/AppIndicator3 or GTK3)
+    // Linux: Ayatana/AppIndicator3 or GTK3
 
     private sealed class LinuxTray : IDisposable
     {
@@ -658,7 +658,7 @@ public static class SystemTray
         private delegate int GSourceFuncDelegate(IntPtr userData);
     }
 
-    // ------------------------------------------------------------------ macOS (AppKit NSStatusBar on main thread)
+    // macOS: AppKit NSStatusBar on the main thread
 
     private static class MacOsTray
     {

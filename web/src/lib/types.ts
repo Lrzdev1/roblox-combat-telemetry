@@ -1,4 +1,4 @@
-/** Mirrors docs/CONTRACTS.md section 5. JSON is camelCase, times are ISO-8601 UTC strings. */
+/** API payloads. JSON is camelCase, times are ISO-8601 UTC strings. */
 
 export type DataSource = 'live' | 'studio' | 'demo'
 export type Source = 'all' | DataSource
@@ -13,7 +13,7 @@ export const EVENT_TYPES: readonly EventType[] = [
   'PARRY_FAIL',
 ]
 
-/** Anomaly thresholds from CONTRACTS.md section 1. */
+/** Default anomaly thresholds. */
 export const MAX_DISTANCE_STUDS = 15
 /** Below this many (estimated) hits a slice's rejection rate is noise, so it is not shown. */
 export const MIN_SLICE_HITS = 20
@@ -24,6 +24,7 @@ export interface CommonQuery {
   hours: number
 }
 
+export type DrainerErrorKind = 'auth' | 'transient' | 'unexpected'
 export type DrainerState = 'not_configured' | 'idle' | 'draining' | 'backoff' | 'error' | 'lease_held_elsewhere'
 export type LimitsOrigin = 'manual' | 'live' | 'studio' | 'default'
 
@@ -39,13 +40,17 @@ export interface Status {
   configured: boolean
   universeId: string | number | null
   dataStoreName: string | null
+  /** The profile on screen; `count` is how many profiles exist. */
+  profile?: { id: string; name: string; count: number }
+  /** Profiles that are not on screen but whose API key Roblox rejected. */
+  profileIssues?: Array<{ id: string; name: string; errorKind: DrainerErrorKind; lastError: string | null }>
   drainer: {
     state: DrainerState
     lastRunUtc: string | null
     lastSuccessUtc: string | null
     lastError: string | null
     /** Why the drainer is failing: the key was rejected, Roblox is throttling/unreachable, or something unexpected. */
-    errorKind?: 'auth' | 'transient' | 'unexpected' | null
+    errorKind?: DrainerErrorKind | null
     pendingKeys: number
     drainedKeys: number
   }
@@ -368,4 +373,23 @@ export interface SnapshotDetail {
 
 export interface SnapshotsResponse {
   items: SnapshotSummary[]
+}
+
+/** One game or environment with its own data and API key. */
+export interface ProfileSummary {
+  id: string
+  name: string
+  isDefault: boolean
+  active: boolean
+  universeId: number | null
+  configured: boolean
+  drainerState: DrainerState | null
+  errorKind: DrainerErrorKind | null
+  lastError: string | null
+  lastSuccessUtc: string | null
+}
+
+export interface ProfilesResponse {
+  activeId: string
+  items: ProfileSummary[]
 }

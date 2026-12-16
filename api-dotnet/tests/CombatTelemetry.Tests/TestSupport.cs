@@ -131,6 +131,10 @@ public sealed class Harness : IDisposable
     public SnapshotStore Snapshots { get; }
     public DrainerStatus Status { get; } = new();
     public Drainer Drainer { get; }
+    public OpenCloudClient Client { get; }
+    public DrainGate Gate { get; } = new();
+    public ProfileStore Profiles { get; }
+    public ProfileService ProfileService { get; }
 
     public Harness(bool configure = true)
     {
@@ -139,11 +143,13 @@ public sealed class Harness : IDisposable
         Db = new Database(Path.Combine(Dir, "telemetry.db"));
         Db.Migrate();
         Settings = new SettingsStore(Db);
-        Vault = new KeyVault(Settings, Dir);
+        Profiles = new ProfileStore(Dir, Clock);
+        Vault = new KeyVault(Settings, () => Profiles.DirectoryOf(Profiles.ActiveId));
         Ingestor = new Ingestor(Db, Clock);
         Queries = new TelemetryQueries(Db, Clock, Settings);
         Snapshots = new SnapshotStore(Db, Clock);
-        var client = new OpenCloudClient(new HttpClient(Cloud) { BaseAddress = new Uri(OpenCloudClient.BaseUrl) }, new OpsLimiter(Clock, 100_000));
+        var client = Client = new OpenCloudClient(new HttpClient(Cloud) { BaseAddress = new Uri(OpenCloudClient.BaseUrl) }, new OpsLimiter(Clock, 100_000));
+        ProfileService = new ProfileService(Profiles, Gate, Db, Settings, Vault, Status, Ingestor, client, Clock, NullLoggerFactory.Instance);
         Drainer = new Drainer(client, Ingestor, Settings, Vault, Status, Clock, NullLogger<Drainer>.Instance)
         {
             LeaseReadBackDelay = () => TimeSpan.Zero,
@@ -155,6 +161,8 @@ public sealed class Harness : IDisposable
             Vault.Set("test-key");
         }
     }
+
+    public DrainerService CreateService() => new(Drainer, Status, Gate, ProfileService, Clock, NullLogger<DrainerService>.Instance);
 
     public long NowS => Clock.Now.ToUnixTimeSeconds();
 

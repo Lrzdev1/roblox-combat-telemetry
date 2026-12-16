@@ -281,7 +281,7 @@ public class DrainerErrorKindTests
     {
         using var h = new Harness();
         h.Cloud.ExpectedKey = "another-key"; // Open Cloud answers 401 to the saved key
-        var service = new DrainerService(h.Drainer, h.Status, h.Clock, NullLogger<DrainerService>.Instance);
+        var service = h.CreateService();
 
         await service.StartAsync(CancellationToken.None);
         try
@@ -308,7 +308,7 @@ public class DrainerErrorKindTests
     {
         using var h = new Harness();
         h.Cloud.FailNextWith = 429;
-        var service = new DrainerService(h.Drainer, h.Status, h.Clock, NullLogger<DrainerService>.Instance);
+        var service = h.CreateService();
 
         await service.StartAsync(CancellationToken.None);
         try

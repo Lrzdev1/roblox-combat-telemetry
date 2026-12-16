@@ -9,7 +9,6 @@ export function formatNumber(value: Maybe, lang: Lang, digits = 0): string {
   return new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value)
 }
 
-/** Formats a 0..1 rate as a percentage. */
 export function formatPercent(rate: Maybe, lang: Lang): string {
   if (rate === null || rate === undefined) return EMPTY
   return new Intl.NumberFormat(lang, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(rate)

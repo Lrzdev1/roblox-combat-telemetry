@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace CombatTelemetry.Draining;
 
-/// <summary>The `_meta` control entry (scope "global"), written only by the app. See docs/CONTRACTS.md §3.</summary>
+/// <summary>The `_meta` control entry (scope "global"), written only by the app.</summary>
 public sealed class MetaDocument
 {
     public const string Scope = "global";
@@ -69,7 +69,6 @@ public sealed class MetaLease
     public long ExpiresUtc { get; set; }
 }
 
-/// <summary>Scope and key naming from docs/CONTRACTS.md §3.</summary>
 public static class ScopeNames
 {
     public const string LivePrefix = "l-";

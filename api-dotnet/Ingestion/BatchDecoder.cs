@@ -27,7 +27,6 @@ public static class EventTypes
         return i >= 0 ? i : null;
     }
 
-    /// <summary>Anomaly rule from docs/CONTRACTS.md §1.</summary>
     public static bool IsAnomalous(int type, double? distance, int? attackerPing, int? defenderPing, int maxPingMs = AnomalyLimits.DefaultPingMs, double maxDistanceStuds = AnomalyLimits.DefaultDistanceStuds) =>
         type == HitRejected || distance > maxDistanceStuds || attackerPing > maxPingMs || defenderPing > maxPingMs;
 
@@ -134,7 +133,7 @@ public sealed record DecodeResult(DecodeStatus Status, DecodedBatch? Batch, stri
     public static DecodeResult Fail(string error) => new(DecodeStatus.Malformed, null, error);
 }
 
-/// <summary>Validates and decodes batch format v1 (docs/CONTRACTS.md §2). Never throws on bad input.</summary>
+/// <summary>Validates and decodes batch format v1. Never throws on bad input.</summary>
 public static class BatchDecoder
 {
     public const int SupportedVersion = 1;

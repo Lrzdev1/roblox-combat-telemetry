@@ -6,7 +6,6 @@ namespace CombatTelemetry.Storage;
 /// <summary>Display limits and where they come from: "manual", "live", "studio" (reported by the SDK) or "default".</summary>
 public sealed record EffectiveAnomalyLimits(AnomalyLimits Limits, string Origin);
 
-/// <summary>Key/value settings persisted in SQLite.</summary>
 public sealed class SettingsStore(Database db)
 {
     public const string DefaultDataStoreName = "CombatTelemetry_v1";

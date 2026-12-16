@@ -4,7 +4,6 @@ import type { Lang } from '@/lib/i18n'
 import { MAX_DISTANCE_STUDS, MAX_PING_MS, type OverviewPoint } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-/* ------------------------------------------------------------------ scales */
 
 /** Round step (1, 2, 2.5, 5 × 10^k) so that `count` steps cover `range`. */
 function niceStep(range: number, count: number): number {
@@ -44,7 +43,6 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, n
 
 export const TICK = { fontSize: 12, fill: 'var(--color-muted)' } as const
 
-/* ------------------------------------------------------------------ shared bits */
 
 /** A legend swatch is the mark it explains, scaled down. */
 export function LegendItem({ swatch, label }: { swatch: 'bar' | 'negative' | 'positive' | 'line-positive' | 'line-negative' | 'dot-muted' | 'dot-negative' | 'dash'; label: string }) {
@@ -76,7 +74,6 @@ export function Tooltip({ x, y, width, children }: { x: number; y: number; width
   )
 }
 
-/* ------------------------------------------------------------------ desync envelope */
 
 /** Ping × distance of sampled hits, with the validation limits as dashed lines. Rejected hits in red. */
 export function Envelope({
@@ -169,7 +166,6 @@ export function Envelope({
   )
 }
 
-/* ------------------------------------------------------------------ weapon map */
 
 export interface WeaponPoint {
   name: string
@@ -275,7 +271,6 @@ export function WeaponMap({
   )
 }
 
-/* ------------------------------------------------------------------ inline bars */
 
 /** A thin bar at the true ratio with a 1px tick at the reference (the median). */
 export function Bullet({ value, reference, max = 1, bad }: { value: number | null; reference?: number | null; max?: number; bad?: boolean }) {

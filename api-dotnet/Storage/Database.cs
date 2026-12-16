@@ -2,31 +2,41 @@ using Microsoft.Data.Sqlite;
 
 namespace CombatTelemetry.Storage;
 
-/// <summary>SQLite connection factory + schema migrations. One file: &lt;dataDir&gt;/telemetry.db (WAL).</summary>
+/// <summary>SQLite connection factory + schema migrations. One file per profile: telemetry.db (WAL).</summary>
 public sealed class Database
 {
-    private readonly string _connectionString;
+    private sealed record Target(string FilePath, string ConnectionString);
+
+    private volatile Target _target;
 
     /// <summary>Serialises writers inside this process so transactions never fight over the write lock.</summary>
     public SemaphoreSlim WriteLock { get; } = new(1, 1);
 
-    public string FilePath { get; }
+    public string FilePath => _target.FilePath;
 
     public Database(string filePath)
     {
-        FilePath = filePath;
-        _connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = filePath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            Pooling = true,
-            DefaultTimeout = 30,
-        }.ToString();
+        _target = CreateTarget(filePath);
     }
+
+    /// <summary>Points every later <see cref="Open"/> at another database file (profile switch).</summary>
+    public void SwitchTo(string filePath)
+    {
+        _target = CreateTarget(filePath);
+        SqliteConnection.ClearAllPools();
+    }
+
+    private static Target CreateTarget(string filePath) => new(filePath, new SqliteConnectionStringBuilder
+    {
+        DataSource = filePath,
+        Mode = SqliteOpenMode.ReadWriteCreate,
+        Pooling = true,
+        DefaultTimeout = 30,
+    }.ToString());
 
     public SqliteConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
+        var connection = new SqliteConnection(_target.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;";
@@ -199,7 +209,6 @@ public sealed class Database
         DELETE FROM settings WHERE key IN ('anomaly_ping_ms', 'anomaly_distance_studs');
         """;
 
-    // Saved playtest / milestone snapshots for before/after comparison and teammate sharing.
     private const string SchemaV4 = """
         CREATE TABLE IF NOT EXISTS snapshots (
             id          INTEGER PRIMARY KEY,

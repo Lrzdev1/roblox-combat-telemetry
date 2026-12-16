@@ -6,6 +6,7 @@ import type {
   EventsResponse,
   InstallPluginResponse,
   OkResponse,
+  ProfilesResponse,
   DesyncProfile,
   Overview,
   ServersResponse,
@@ -120,6 +121,12 @@ export const api = {
     requestJson<ServersResponse>(`/api/servers${queryString(query)}`, { signal }),
   desyncProfile: (query: CommonQuery & { weapon?: string }, signal?: AbortSignal) =>
     requestJson<DesyncProfile>(`/api/desync/profile${queryString(query)}`, { signal }),
+  profiles: (signal?: AbortSignal) => requestJson<ProfilesResponse>('/api/profiles', { signal }),
+  createProfile: (name: string) => command<OkResponse>('/api/profiles', { method: 'POST', body: { name } }),
+  renameProfile: (id: string, name: string) =>
+    command<OkResponse>(`/api/profiles/${encodeURIComponent(id)}/rename`, { method: 'POST', body: { name } }),
+  activateProfile: (id: string) => command<OkResponse>(`/api/profiles/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
+  deleteProfile: (id: string) => command<OkResponse>(`/api/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   settings: (signal?: AbortSignal) => requestJson<Settings>('/api/settings', { signal }),
   saveSettings: (body: SettingsUpdate) => command<OkResponse>('/api/settings', { method: 'POST', body }),
   drain: () => command<OkResponse>('/api/drain', { method: 'POST' }),

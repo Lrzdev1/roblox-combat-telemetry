@@ -50,7 +50,6 @@ public sealed class McpHandler(
         var method = methodEl.GetString()!;
         var hasParams = root.TryGetProperty("params", out var paramsEl) && paramsEl.ValueKind == JsonValueKind.Object;
 
-        // Notifications have no id and expect no JSON-RPC response.
         if (!hasId || method.StartsWith("notifications/", StringComparison.Ordinal))
         {
             return null;

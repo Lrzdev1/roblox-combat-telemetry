@@ -9,7 +9,6 @@ namespace CombatTelemetry.Infrastructure;
 /// </summary>
 public static class TrayIconArt
 {
-    /// <summary>Encodes the brand mark at <paramref name="size"/>×<paramref name="size"/> RGBA PNG.</summary>
     public static byte[] RenderPng(int size = 32, bool transparentBackground = false)
     {
         var rgba = new byte[size * size * 4];
@@ -25,7 +24,6 @@ public static class TrayIconArt
                 var y = py + 0.5;
                 var idx = ((py * size) + px) * 4;
 
-                // Rounded square badge (#09090b with subtle #34343a border) unless transparent template is requested.
                 byte r = 0, g = 0, b = 0, a = 0;
                 if (!transparentBackground)
                 {
@@ -67,7 +65,6 @@ public static class TrayIconArt
                     a = 255;
                 }
 
-                // Contact diamond at center (12, 11) in accent blue (#4a8ad6).
                 var diamond = (Math.Abs(vx - 12.0) + Math.Abs(vy - 11.0)) * scale;
                 if (diamond <= 2.3 * scale)
                 {

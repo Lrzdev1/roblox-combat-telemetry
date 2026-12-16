@@ -15,12 +15,27 @@ using CombatTelemetry.Studio;
 var options = AppOptions.Parse(args);
 Directory.CreateDirectory(options.DataDir);
 
+var profileStore = new ProfileStore(options.DataDir, TimeProvider.System);
+if (options.Profile is { } requested)
+{
+    var chosen = profileStore.Find(requested);
+    if (chosen is null)
+    {
+        Console.Error.WriteLine($"Profile '{requested}' not found. Known profiles: {string.Join(", ", profileStore.List().Select(p => p.Name))}.");
+        return 1;
+    }
+
+    profileStore.SetActive(chosen.Id, persist: false);
+}
+
+string ActiveProfileDir() => profileStore.DirectoryOf(profileStore.ActiveId);
+
 if (options.McpStdio)
 {
-    var db = new Database(Path.Combine(options.DataDir, "telemetry.db"));
+    var db = new Database(profileStore.DatabasePathOf(profileStore.ActiveId));
     db.Migrate();
     var settingsStore = new SettingsStore(db);
-    var keyVault = new KeyVault(settingsStore, options.DataDir);
+    var keyVault = new KeyVault(settingsStore, ActiveProfileDir);
     var queries = new TelemetryQueries(db, TimeProvider.System, settingsStore);
     var snapshots = new SnapshotStore(db, TimeProvider.System);
     var mcp = new McpHandler(options, settingsStore, queries, keyVault, snapshots: snapshots);
@@ -75,9 +90,10 @@ builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(options.DataDir,
 var services = builder.Services;
 services.AddSingleton(options);
 services.AddSingleton(TimeProvider.System);
-services.AddSingleton(_ => new Database(Path.Combine(options.DataDir, "telemetry.db")));
+services.AddSingleton(profileStore);
+services.AddSingleton(_ => new Database(profileStore.DatabasePathOf(profileStore.ActiveId)));
 services.AddSingleton<SettingsStore>();
-services.AddSingleton(sp => new KeyVault(sp.GetRequiredService<SettingsStore>(), options.DataDir));
+services.AddSingleton(sp => new KeyVault(sp.GetRequiredService<SettingsStore>(), ActiveProfileDir));
 services.AddSingleton<Ingestor>();
 services.AddSingleton<TelemetryQueries>();
 services.AddSingleton<SnapshotStore>();
@@ -85,6 +101,8 @@ services.AddSingleton<DemoGenerator>();
 services.AddSingleton<SdkFiles>();
 services.AddSingleton<PluginInstaller>();
 services.AddSingleton<DrainerStatus>();
+services.AddSingleton<DrainGate>();
+services.AddSingleton<ProfileService>();
 services.AddSingleton(sp => new OpsLimiter(sp.GetRequiredService<TimeProvider>(), 60));
 services.AddSingleton(sp =>
 {
@@ -135,7 +153,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
 
 var trayActions = new SystemTray.Actions(
     OpenDashboard: () => BrowserLauncher.Open(options.BaseUrl, app.Logger),
-    OpenDataFolder: () => BrowserLauncher.Open(options.DataDir, app.Logger),
+    OpenDataFolder: () => BrowserLauncher.Open(ActiveProfileDir(), app.Logger),
     Quit: () => app.Lifetime.StopApplication());
 
 if (OperatingSystem.IsMacOS() && options.EnableTray)

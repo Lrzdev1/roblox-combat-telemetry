@@ -1,4 +1,4 @@
-import { Download, ExternalLink, Info, Loader2, Play, Power, RefreshCw, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, Info, Loader2, Pencil, Play, Plus, Power, RefreshCw, Trash2 } from 'lucide-react'
 import { useContext, useState, type ReactNode } from 'react'
 import { CopyButton } from '@/components/CopyButton'
 import { ErrorState, Notice, PageHeader } from '@/components/Feedback'
@@ -48,6 +48,147 @@ function Details({ items }: { items: Array<[label: string, value: ReactNode]> })
         </div>
       ))}
     </dl>
+  )
+}
+
+function ProfilesCard() {
+  const { t, lang } = useI18n()
+  const { data, error: loadError } = usePoll((signal) => api.profiles(signal), 10000, 'profiles:setup')
+  const { busy, error, run } = useAction()
+  const [name, setName] = useState('')
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
+
+  const view = async (id: string, to = window.location.pathname) => {
+    const result = await run(() => api.activateProfile(id))
+    if (result) window.location.assign(to)
+  }
+
+  const create = async () => {
+    const created = await run(async () => {
+      await api.createProfile(name)
+      return (await api.profiles()).items.find((profile) => profile.name.toLowerCase() === name.trim().toLowerCase())
+    })
+    if (created) await view(created.id)
+  }
+
+  const rename = async () => {
+    if (!renaming) return
+    const result = await run(() => api.renameProfile(renaming.id, renaming.value))
+    if (result) setRenaming(null)
+  }
+
+  const remove = async (id: string) => {
+    const result = await run(() => api.deleteProfile(id))
+    if (result) setDeleting(null)
+  }
+
+  return (
+    <SetupCard title={t('setup.profiles.title')} description={t('setup.profiles.description')}>
+      {loadError && <ErrorState error={loadError} />}
+      <ul className="flex flex-col divide-y divide-line">
+        {data?.items.map((profile) => (
+          <li key={profile.id} className="flex flex-col gap-2 py-3 first:pt-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0">
+                {renaming?.id === profile.id ? (
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void rename()
+                    }}
+                  >
+                    <Input
+                      autoFocus
+                      value={renaming.value}
+                      maxLength={40}
+                      aria-label={t('setup.profiles.rename')}
+                      onChange={(event) => setRenaming({ id: profile.id, value: event.target.value })}
+                    />
+                    <Button type="submit" size="sm" disabled={busy}>
+                      {t('setup.profiles.save')}
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>
+                      {t('app.cancel')}
+                    </Button>
+                  </form>
+                ) : (
+                  <p className="flex items-center gap-2 text-sm font-medium text-ink">
+                    <span className="truncate">{profile.name}</span>
+                    {profile.active && <span className="text-xs font-normal text-accent">{t('setup.profiles.viewing')}</span>}
+                    {profile.errorKind === 'auth' && <span className="size-1.5 rounded-full bg-negative" title={t('profile.issue')} />}
+                  </p>
+                )}
+                <p className="fig mt-0.5 text-[13px] text-muted">
+                  {profile.universeId !== null ? t('setup.profiles.universe', { id: profile.universeId }) : t('setup.profiles.notConfigured')}
+                  {profile.lastSuccessUtc && ` · ${t('setup.profiles.lastSuccess', { when: formatDateTime(profile.lastSuccessUtc, lang) })}`}
+                </p>
+                {profile.errorKind === 'auth' && profile.lastError && (
+                  <p className="mt-1 text-[13px] text-negative">{profile.lastError}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {!profile.active && (
+                  <Button size="sm" disabled={busy} onClick={() => void view(profile.id)}>
+                    {t('setup.profiles.switch')}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setRenaming({ id: profile.id, value: profile.name })}
+                >
+                  <Pencil />
+                  {t('setup.profiles.rename')}
+                </Button>
+                {!profile.isDefault && !profile.active && (
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDeleting(profile.id)}>
+                    <Trash2 />
+                    {t('setup.profiles.delete')}
+                  </Button>
+                )}
+              </div>
+            </div>
+            {deleting === profile.id && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] text-soft">{t('setup.profiles.deleteConfirm', { name: profile.name })}</span>
+                <Button variant="danger" size="sm" disabled={busy} onClick={() => void remove(profile.id)}>
+                  <Trash2 />
+                  {t('setup.profiles.deleteAction')}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setDeleting(null)}>
+                  {t('app.cancel')}
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form
+        className="flex flex-wrap items-center gap-2 border-t border-line pt-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (name.trim()) void create()
+        }}
+      >
+        <Input
+          value={name}
+          maxLength={40}
+          placeholder={t('setup.profiles.newPlaceholder')}
+          aria-label={t('setup.profiles.new')}
+          className="max-w-64"
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button type="submit" disabled={busy || !name.trim()}>
+          {busy ? <Loader2 className="animate-spin" /> : <Plus />}
+          {t('setup.profiles.create')}
+        </Button>
+      </form>
+      <p className="text-[13px] text-muted">{t('setup.profiles.studioNote')}</p>
+      {error && <Notice tone="error">{error}</Notice>}
+    </SetupCard>
   )
 }
 
@@ -620,6 +761,7 @@ export function Setup() {
     <>
       <PageHeader title={t('setup.title')} subtitle={t('setup.subtitle')} />
       <div className="flex flex-col gap-8">
+        <ProfilesCard />
         <StudioCard />
         <LiveCard />
         <McpCard />

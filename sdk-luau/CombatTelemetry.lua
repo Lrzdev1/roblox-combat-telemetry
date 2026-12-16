@@ -55,9 +55,9 @@ export type Stats = {
 	sessionId: string,
 }
 
--- Protocol constants (docs/CONTRACTS.md v1)
+-- Protocol constants
 local SCHEMA_VERSION = 1
-local SDK_VERSION = "0.2.2"
+local SDK_VERSION = "0.3.0"
 
 local EVENT_HIT_ATTEMPT = 0
 local EVENT_HIT_CONFIRMED = 1
@@ -129,7 +129,6 @@ end
 local SID = generateSessionId()
 local DEFAULT_MATCH_ID = "srv-" .. SID
 
--- Configuration state (resolved defaults)
 local config = {
 	DataStoreName = "CombatTelemetry_v1",
 	Transport = "auto" :: TransportMode,
@@ -147,7 +146,6 @@ local config = {
 	Debug = false,
 }
 
--- Runtime state
 local initialized = false
 local explicitlyInitialized = false
 local shuttingDown = false
@@ -164,7 +162,6 @@ local currentMatchId = DEFAULT_MATCH_ID
 local playerIndices: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 local nextPlayerIdx = 0
 
--- _meta state (DataStore transport only)
 type MetaState = {
 	loaded: boolean,
 	available: boolean,
@@ -190,14 +187,11 @@ local dataStoreCache: { [string]: GlobalDataStore } = {}
 local writeBudgetEnum: Enum.DataStoreRequestType? = nil
 local writeBudgetEnumResolved = false
 
--- Active transport & mode tracking (for GetStats)
 local activeTransport = "off"
 local activeMode = "uninitialized"
 
--- Bridge sequence counter (monotonically increasing per session)
 local bridgePartSeq = 0
 
--- Stats
 local stats = {
 	eventsLogged = 0,
 	eventsKept = 0,
@@ -207,7 +201,6 @@ local stats = {
 	lastError = nil :: string?,
 }
 
--- Part buffer state
 type PartState = {
 	ws: number,
 	wl: number,
@@ -249,7 +242,6 @@ local inFlightClosingPart: PartState? = nil
 local lastFlushClock = 0
 local nextWriteRetryClock = 0
 
--- Logging helpers
 local function debugLog(msg: string)
 	if config.Debug then
 		print(LOG_PREFIX .. msg)
@@ -274,7 +266,6 @@ local function isFiniteNumber(n: any): boolean
 	return type(n) == "number" and n == n and math.abs(n) ~= math.huge
 end
 
--- Bridge & transport helpers
 local function findBridge(): BindableEvent?
 	local inst = ServerStorage:FindFirstChild(BRIDGE_NAME)
 	if inst and inst:IsA("BindableEvent") then
@@ -337,7 +328,6 @@ local function getScopeForWindow(ws: number): string
 	return string.format("%s%04d%02d%02d%02d", prefix, utc.year, utc.month, utc.day, utc.hour)
 end
 
--- Part buffer management
 local function createPart(ws: number, wl: number, partNum: number): PartState
 	return {
 		ws = ws,
@@ -384,7 +374,7 @@ local function internWeapon(part: PartState, weaponName: string): number
 		return idx
 	end
 	table.insert(part.weapons, weaponName)
-	idx = #part.weapons - 1 -- 0-based index per CONTRACTS.md
+	idx = #part.weapons - 1 -- 0-based
 	part.weaponMap[weaponName] = idx
 	part.estimatedBytes += #weaponName + 4
 	return idx
@@ -396,7 +386,7 @@ local function internMatch(part: PartState, matchId: string): number
 		return idx
 	end
 	table.insert(part.matches, matchId)
-	idx = #part.matches - 1 -- 0-based index per CONTRACTS.md
+	idx = #part.matches - 1 -- 0-based
 	part.matchMap[matchId] = idx
 	part.estimatedBytes += #matchId + 4
 	return idx
@@ -420,7 +410,6 @@ local function compactEvents(part: PartState): { { any } }
 		return {}
 	end
 	if part.eventsHead == 1 then
-		-- Already a dense 1-based array
 		return part.events :: any
 	end
 	local compacted = table.create(part.eventsCount)
@@ -618,7 +607,6 @@ local function sanitizeValue(value: any, depth: number, visited: { [any]: boolea
 		end
 		visited[value] = true
 
-		-- Determine whether this nested table is a pure array (1..n) or a string-keyed map
 		local isArray = true
 		local arrayCount = 0
 		local hasAnyKey = false
@@ -638,7 +626,6 @@ local function sanitizeValue(value: any, depth: number, visited: { [any]: boolea
 		end
 
 		if isArray and depth > 0 then
-			-- Verify contiguous 1..arrayCount
 			local outArr = {}
 			local limit = math.min(arrayCount, MAX_META_KEYS_PER_TABLE)
 			for i = 1, limit do
@@ -661,7 +648,6 @@ local function sanitizeValue(value: any, depth: number, visited: { [any]: boolea
 			end
 		end
 
-		-- Object map: string keys only, strip blocked identity keys
 		local outMap: { [string]: any } = {}
 		local keyCount = 0
 		for k, v in pairs(value) do
@@ -687,7 +673,6 @@ local function sanitizeValue(value: any, depth: number, visited: { [any]: boolea
 		return outMap
 	end
 
-	-- Drop Instance, function, userdata, thread, buffer, etc.
 	return nil
 end
 
@@ -706,7 +691,6 @@ local function encodeMetadata(metadata: any): string
 		return ""
 	end
 
-	-- Collect keys so we can trim cleanly if encoded size exceeds MAX_META_BYTES
 	local keys: { string } = {}
 	for k in pairs(clean) do
 		if type(k) == "string" then
@@ -731,7 +715,6 @@ local function encodeMetadata(metadata: any): string
 		return encoded
 	end
 
-	-- Trim keys from the end until valid JSON fits within MAX_META_BYTES
 	for i = #keys, 1, -1 do
 		clean[keys[i]] = nil
 		if i == 1 then
@@ -749,7 +732,6 @@ local function encodeMetadata(metadata: any): string
 	return ""
 end
 
--- DataStore helpers
 local function getDataStoreHandle(scope: string?): (boolean, GlobalDataStore | string)
 	local cacheKey = config.DataStoreName .. "\0" .. (scope or "global")
 	local cached = dataStoreCache[cacheKey]
@@ -901,7 +883,6 @@ local function refreshMeta()
 	metaState.loaded = true
 	metaState.available = true
 
-	-- Apply optional config overrides from _meta
 	if isFiniteNumber(parsed.liveWindowSec) and parsed.liveWindowSec >= 60 then
 		metaState.liveWindowSec = math.floor(parsed.liveWindowSec)
 	else
@@ -918,7 +899,6 @@ local function refreshMeta()
 		metaState.normalSampleRate = nil
 	end
 
-	-- Evaluate state table (docs/CONTRACTS.md section 3)
 	local nowSec = os.time()
 	local maxBacklogHours = if isFiniteNumber(parsed.maxBacklogHours) and parsed.maxBacklogHours > 0
 		then parsed.maxBacklogHours
@@ -1097,7 +1077,7 @@ local function flushDataStore(force: boolean)
 	local wl = getEffectiveWindowSec("datastore")
 	local nowWs = computeWindowStart(os.time(), wl)
 
-	-- 0. normal <-> degraded: a part keeps the events policy it was created with. Close it
+	-- normal <-> degraded: a part keeps the events policy it was created with. Close it
 	-- and continue in part+1, so a key that holds raw rows is never rewritten with e = [].
 	local part = currentPart
 	if part ~= nil and part.includeEvents ~= includeEvents then
@@ -1112,7 +1092,6 @@ local function flushDataStore(force: boolean)
 		part = currentPart
 	end
 
-	-- 1. Check for window boundary rollover
 	if part ~= nil and part.ws ~= nowWs then
 		if part.version > part.lastWrittenVersion then
 			enqueueClosedPart(part, false)
@@ -1132,7 +1111,7 @@ local function flushDataStore(force: boolean)
 		return
 	end
 
-	-- 2. Drain any pending closed parts (window rollover / size rollover)
+	-- Drain any pending closed parts (window rollover / size rollover)
 	while #pendingClosedParts > 0 and not shuttingDown do
 		local closedPart = pendingClosedParts[1]
 		if (os.clock() - closedPart.lastWriteClock) < MIN_DATASTORE_FLUSH_SEC then
@@ -1155,7 +1134,7 @@ local function flushDataStore(force: boolean)
 		lastFlushClock = os.clock()
 	end
 
-	-- 3. Check if current part needs a write (size rollover, interval elapsed, or manual Flush)
+	-- Current part needs a write on size rollover, interval elapsed, or manual Flush
 	part = currentPart
 	if part == nil or part.version <= part.lastWrittenVersion then
 		return
@@ -1177,7 +1156,6 @@ local function flushDataStore(force: boolean)
 		return
 	end
 
-	-- Encode once to get exact byte size
 	local okEnc, jsonOrErr = encodePartForWrite(part, includeEvents, nil)
 	if not okEnc then
 		stats.flushErrors += 1
@@ -1236,7 +1214,6 @@ local function flushDataStore(force: boolean)
 		return
 	end
 
-	-- Normal rewrite of the same part key
 	local snapPart = part
 	local snapVersion = part.version
 	local scope = getScopeForWindow(snapPart.ws)
@@ -1370,7 +1347,6 @@ local function handleBindToClose()
 			end
 			local attempted = writePartToDataStore(p)
 			if not attempted then
-				-- Budget below reserve; stop immediately
 				break
 			end
 		end
@@ -1440,7 +1416,6 @@ local function recordEvent(
 	local weaponIdx = internWeapon(part, weaponName)
 	local agg = getOrCreateAggRow(part, weaponIdx)
 
-	-- Update exact counters (never sampled)
 	-- [weaponIdx, swings, confirmed, rejected, parrySuccess, parryFail, damageSum, pingSum, pingCount, distSum, distCount, anomalies]
 	if eventType == EVENT_HIT_ATTEMPT then
 		agg[2] += 1
@@ -1480,7 +1455,6 @@ local function recordEvent(
 	stats.eventsLogged += 1
 	part.version += 1
 
-	-- Determine whether to keep the raw event row
 	local transport = resolveTransport()
 	if not part.includeEvents or (transport == "datastore" and metaState.loaded and metaState.mode ~= "normal") then
 		-- In degraded / paused / off DataStore modes, do not buffer raw events
@@ -1532,7 +1506,6 @@ local function recordEvent(
 	stats.eventsKept += 1
 end
 
--- Public API
 local CombatTelemetry = {}
 
 local function applyConfig(userConfig: Config)

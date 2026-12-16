@@ -8,10 +8,15 @@ namespace CombatTelemetry.Storage;
 /// Stores the Roblox Open Cloud API key. Windows: encrypted with DPAPI (current user).
 /// macOS/Linux: a file readable only by the current user (0600).
 /// </summary>
-public sealed class KeyVault(SettingsStore settings, string dataDir)
+public sealed class KeyVault(SettingsStore settings, Func<string> dataDir)
 {
     private static readonly byte[] Entropy = "combat-telemetry/open-cloud-key/v1"u8.ToArray();
-    private string KeyFile => Path.Combine(dataDir, "apikey");
+
+    public KeyVault(SettingsStore settings, string dataDir) : this(settings, () => dataDir)
+    {
+    }
+
+    private string KeyFile => Path.Combine(dataDir(), "apikey");
 
     public bool HasKey => Get() is not null;
 
@@ -68,7 +73,7 @@ public sealed class KeyVault(SettingsStore settings, string dataDir)
             return;
         }
 
-        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(dataDir());
         File.WriteAllText(KeyFile, string.Empty);
         File.SetUnixFileMode(KeyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         File.WriteAllText(KeyFile, apiKey);
