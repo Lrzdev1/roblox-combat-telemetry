@@ -11,6 +11,15 @@ public static class DrainerStates
 }
 
 /// <summary>Thread-safe snapshot of what the drainer is doing, for /api/status.</summary>
+public static class DrainerErrorKinds
+{
+    /// <summary>Open Cloud answered 401/403: the API key is wrong, revoked, expired or missing permissions.</summary>
+    public const string Auth = "auth";
+    /// <summary>Network trouble, throttling or a 5xx: the drainer keeps retrying on its own.</summary>
+    public const string Transient = "transient";
+    public const string Unexpected = "unexpected";
+}
+
 public sealed class DrainerStatus
 {
     private readonly object _gate = new();
@@ -18,10 +27,11 @@ public sealed class DrainerStatus
     private DateTimeOffset? _lastRun;
     private DateTimeOffset? _lastSuccess;
     private string? _lastError;
+    private string? _errorKind;
     private long _pending;
     private long _drained;
 
-    public void Set(string state, string? error = null)
+    public void Set(string state, string? error = null, string? errorKind = null)
     {
         lock (_gate)
         {
@@ -29,6 +39,7 @@ public sealed class DrainerStatus
             if (error is not null)
             {
                 _lastError = error;
+                _errorKind = errorKind;
             }
         }
     }
@@ -50,6 +61,7 @@ public sealed class DrainerStatus
             _lastSuccess = now;
             _pending = pending;
             _lastError = warning;
+            _errorKind = null;
         }
     }
 
@@ -65,9 +77,9 @@ public sealed class DrainerStatus
     {
         lock (_gate)
         {
-            return new DrainerSnapshot(_state, _lastRun, _lastSuccess, _lastError, _pending, _drained);
+            return new DrainerSnapshot(_state, _lastRun, _lastSuccess, _lastError, _pending, _drained, _errorKind);
         }
     }
 }
 
-public sealed record DrainerSnapshot(string State, DateTimeOffset? LastRunUtc, DateTimeOffset? LastSuccessUtc, string? LastError, long PendingKeys, long DrainedKeys);
+public sealed record DrainerSnapshot(string State, DateTimeOffset? LastRunUtc, DateTimeOffset? LastSuccessUtc, string? LastError, long PendingKeys, long DrainedKeys, string? ErrorKind = null);

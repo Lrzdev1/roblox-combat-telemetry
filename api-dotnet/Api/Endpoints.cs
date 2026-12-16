@@ -46,6 +46,7 @@ public static class Endpoints
                     lastRunUtc = snapshot.LastRunUtc?.UtcDateTime,
                     lastSuccessUtc = snapshot.LastSuccessUtc?.UtcDateTime,
                     lastError = snapshot.LastError,
+                    errorKind = snapshot.ErrorKind,
                     pendingKeys = snapshot.PendingKeys,
                     drainedKeys = snapshot.DrainedKeys,
                 },

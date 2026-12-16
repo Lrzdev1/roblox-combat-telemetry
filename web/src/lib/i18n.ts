@@ -18,6 +18,13 @@ const en = {
   'status.bridge': 'Studio bridge live',
   'status.offline': 'App unreachable',
   'status.loading': 'Connecting…',
+  'alert.auth.title': 'Roblox rejected the API key',
+  'alert.auth.body':
+    'No new telemetry is being drained. Create a new key in the Creator Hub (list, read, create, update and delete on this experience and its data store) and paste it in Setup. Keys expire after 60 days without use. Meanwhile the game servers keep batches waiting in the DataStore and fall back to counters only after 72 h without a drain.',
+  'alert.auth.detail': 'Roblox said: {error}',
+  'alert.auth.action': 'Open Setup',
+  'alert.stalled.title': 'Draining from Roblox keeps failing',
+  'alert.stalled.body': 'The app retries on its own, so there is nothing to do unless this persists. Last error: {error}',
 
   'filter.source': 'Source',
   'filter.hours': 'Look-back',
@@ -418,6 +425,13 @@ const ptBR: Record<TranslationKey, string> = {
   'status.bridge': 'Ponte do Studio ativa',
   'status.offline': 'App inacessível',
   'status.loading': 'Conectando…',
+  'alert.auth.title': 'O Roblox rejeitou a API key',
+  'alert.auth.body':
+    'Nenhuma telemetria nova está sendo drenada. Crie uma nova key no Creator Hub (list, read, create, update e delete nesta experiência e no data store dela) e cole em Setup. As keys expiram após 60 dias sem uso. Enquanto isso, os servidores do jogo deixam os lotes esperando no DataStore e passam a gravar só contadores depois de 72 h sem drenagem.',
+  'alert.auth.detail': 'O Roblox respondeu: {error}',
+  'alert.auth.action': 'Abrir Setup',
+  'alert.stalled.title': 'A drenagem do Roblox continua falhando',
+  'alert.stalled.body': 'O app tenta de novo sozinho, então só precisa agir se persistir. Último erro: {error}',
 
   'filter.source': 'Origem',
   'filter.hours': 'Período',

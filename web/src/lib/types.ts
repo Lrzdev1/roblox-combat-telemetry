@@ -44,6 +44,8 @@ export interface Status {
     lastRunUtc: string | null
     lastSuccessUtc: string | null
     lastError: string | null
+    /** Why the drainer is failing: the key was rejected, Roblox is throttling/unreachable, or something unexpected. */
+    errorKind?: 'auth' | 'transient' | 'unexpected' | null
     pendingKeys: number
     drainedKeys: number
   }

@@ -36,14 +36,14 @@ public sealed class DrainerService(Drainer drainer, DrainerStatus status, TimePr
             }
             catch (OpenCloudException ex) when (ex.IsAuth)
             {
-                status.Set(DrainerStates.Error, ex.Message);
+                status.Set(DrainerStates.Error, ex.Message, DrainerErrorKinds.Auth);
                 log.LogWarning("Open Cloud rejected the API key: {Message}", ex.Message);
                 delay = TimeSpan.FromMinutes(5);
             }
             catch (OpenCloudException ex)
             {
                 failures++;
-                status.Set(DrainerStates.Backoff, ex.Message);
+                status.Set(DrainerStates.Backoff, ex.Message, DrainerErrorKinds.Transient);
                 delay = ex.RetryAfter is { } ra && ra > TimeSpan.Zero
                     ? ra
                     : TimeSpan.FromSeconds(Math.Min(600, 15 * Math.Pow(2, Math.Min(failures, 6))));
@@ -52,7 +52,7 @@ public sealed class DrainerService(Drainer drainer, DrainerStatus status, TimePr
             catch (Exception ex)
             {
                 failures++;
-                status.Set(DrainerStates.Error, ex.Message);
+                status.Set(DrainerStates.Error, ex.Message, DrainerErrorKinds.Unexpected);
                 delay = TimeSpan.FromSeconds(Math.Min(600, 30 * Math.Pow(2, Math.Min(failures, 5))));
                 log.LogError(ex, "Unexpected drain failure; retrying in {Delay}.", delay);
             }

@@ -57,7 +57,7 @@ export type Stats = {
 
 -- Protocol constants (docs/CONTRACTS.md v1)
 local SCHEMA_VERSION = 1
-local SDK_VERSION = "0.2.1"
+local SDK_VERSION = "0.2.2"
 
 local EVENT_HIT_ATTEMPT = 0
 local EVENT_HIT_CONFIRMED = 1

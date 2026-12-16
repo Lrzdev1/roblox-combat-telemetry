@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json.Nodes;
 using CombatTelemetry.Draining;
 using CombatTelemetry.OpenCloud;
@@ -252,5 +253,79 @@ public class DrainerReviewFixTests
 
         Assert.Equal(CycleOutcome.LeaseHeldElsewhere, result.Outcome);
         Assert.Equal("other-pc", h.Meta()!.Lease!.MachineId);
+    }
+}
+
+public class DrainerErrorKindTests
+{
+    [Fact]
+    public void Error_kind_is_kept_with_the_error_and_cleared_by_a_successful_cycle()
+    {
+        var status = new DrainerStatus();
+        status.Set(DrainerStates.Error, "API key rejected (401).", DrainerErrorKinds.Auth);
+
+        var failed = status.Snapshot();
+        Assert.Equal(DrainerErrorKinds.Auth, failed.ErrorKind);
+        Assert.Equal("API key rejected (401).", failed.LastError);
+
+        status.CycleStarted(DateTimeOffset.UnixEpoch);
+        Assert.Equal(DrainerErrorKinds.Auth, status.Snapshot().ErrorKind); // still failing until a cycle succeeds
+
+        status.CycleSucceeded(DateTimeOffset.UnixEpoch, pending: 0, warning: null);
+        Assert.Null(status.Snapshot().ErrorKind);
+        Assert.Null(status.Snapshot().LastError);
+    }
+
+    [Fact]
+    public async Task Service_reports_a_rejected_key_as_an_auth_error()
+    {
+        using var h = new Harness();
+        h.Cloud.ExpectedKey = "another-key"; // Open Cloud answers 401 to the saved key
+        var service = new DrainerService(h.Drainer, h.Status, h.Clock, NullLogger<DrainerService>.Instance);
+
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (h.Status.Snapshot().State != DrainerStates.Error && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(25);
+            }
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
+
+        var snapshot = h.Status.Snapshot();
+        Assert.Equal(DrainerStates.Error, snapshot.State);
+        Assert.Equal(DrainerErrorKinds.Auth, snapshot.ErrorKind);
+        Assert.Contains("401", snapshot.LastError);
+    }
+
+    [Fact]
+    public async Task Service_reports_throttling_as_a_transient_backoff()
+    {
+        using var h = new Harness();
+        h.Cloud.FailNextWith = 429;
+        var service = new DrainerService(h.Drainer, h.Status, h.Clock, NullLogger<DrainerService>.Instance);
+
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (h.Status.Snapshot().State != DrainerStates.Backoff && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(25);
+            }
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
+
+        var snapshot = h.Status.Snapshot();
+        Assert.Equal(DrainerStates.Backoff, snapshot.State);
+        Assert.Equal(DrainerErrorKinds.Transient, snapshot.ErrorKind);
     }
 }

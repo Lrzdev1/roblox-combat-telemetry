@@ -1,5 +1,6 @@
 import { Crosshair, Gauge, GitCompareArrows, Power, Settings, Swords, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DrainAlert } from '@/components/DrainAlert'
 import { Link } from '@/components/Link'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -236,7 +237,10 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </nav>
-        <main className="flex min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-12">{children}</main>
+        <main className="flex min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-12">
+          <DrainAlert />
+          {children}
+        </main>
       </div>
       </OfflineContext.Provider>
     </StatusContext.Provider>
